@@ -1,0 +1,170 @@
+import type {
+  AuthMethod,
+  CodeCitation,
+  IndexingJobStatus,
+  RepoTreeEntry,
+  RepositoryIndexStatus,
+} from '@issuepilot/shared';
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  vector,
+} from 'drizzle-orm/pg-core';
+
+export const users = pgTable('users', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  githubId: text('github_id').notNull().unique(),
+  username: text('username').notNull(),
+  displayName: text('display_name'),
+  avatarUrl: text('avatar_url'),
+  email: text('email'),
+  authMethod: text('auth_method').$type<AuthMethod>().notNull(),
+  encryptedAccessToken: text('encrypted_access_token').notNull(),
+  tokenScopes: text('token_scopes').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const connectedRepositories = pgTable(
+  'connected_repositories',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    githubRepoId: bigint('github_repo_id', { mode: 'number' }).notNull(),
+    owner: text('owner').notNull(),
+    name: text('name').notNull(),
+    fullName: text('full_name').notNull(),
+    description: text('description'),
+    defaultBranch: text('default_branch').notNull(),
+    isPrivate: boolean('is_private').notNull().default(false),
+    htmlUrl: text('html_url').notNull(),
+    primaryLanguage: text('primary_language'),
+    starsCount: integer('stars_count').notNull().default(0),
+    forksCount: integer('forks_count').notNull().default(0),
+    openIssuesCount: integer('open_issues_count').notNull().default(0),
+    topics: jsonb('topics').$type<string[]>().notNull().default([]),
+    languages: jsonb('languages').$type<Record<string, number>>().notNull().default({}),
+    indexStatus: text('index_status')
+      .$type<RepositoryIndexStatus>()
+      .notNull()
+      .default('pending'),
+    indexedBranch: text('indexed_branch'),
+    indexedCommitSha: text('indexed_commit_sha'),
+    indexedChunksCount: integer('indexed_chunks_count').notNull().default(0),
+    lastIndexedAt: timestamp('last_indexed_at', { withTimezone: true }),
+    indexError: text('index_error'),
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('connected_repositories_user_fullname_idx').on(table.userId, table.fullName),
+  ],
+);
+
+export const repositoryTrees = pgTable(
+  'repository_trees',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    repositoryId: uuid('repository_id')
+      .notNull()
+      .references(() => connectedRepositories.id, { onDelete: 'cascade' }),
+    branch: text('branch').notNull(),
+    commitSha: text('commit_sha').notNull(),
+    truncated: boolean('truncated').notNull().default(false),
+    entries: jsonb('entries').$type<RepoTreeEntry[]>().notNull().default([]),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_trees_repo_branch_idx').on(table.repositoryId, table.branch),
+  ],
+);
+
+export const codeChunks = pgTable(
+  'code_chunks',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    repositoryId: uuid('repository_id')
+      .notNull()
+      .references(() => connectedRepositories.id, { onDelete: 'cascade' }),
+    branch: text('branch').notNull(),
+    filePath: text('file_path').notNull(),
+    language: text('language'),
+    chunkIndex: integer('chunk_index').notNull(),
+    startLine: integer('start_line').notNull(),
+    endLine: integer('end_line').notNull(),
+    symbolName: text('symbol_name'),
+    content: text('content').notNull(),
+    contentHash: text('content_hash').notNull(),
+    embedding: vector('embedding', { dimensions: 768 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('code_chunks_repo_branch_idx').on(table.repositoryId, table.branch),
+    index('code_chunks_embedding_idx').using('hnsw', table.embedding.op('vector_cosine_ops')),
+  ],
+);
+
+export const indexingJobs = pgTable(
+  'indexing_jobs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    repositoryId: uuid('repository_id')
+      .notNull()
+      .references(() => connectedRepositories.id, { onDelete: 'cascade' }),
+    branch: text('branch').notNull(),
+    status: text('status').$type<IndexingJobStatus>().notNull().default('queued'),
+    totalFiles: integer('total_files').notNull().default(0),
+    processedFiles: integer('processed_files').notNull().default(0),
+    totalChunks: integer('total_chunks').notNull().default(0),
+    errorMessage: text('error_message'),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('indexing_jobs_repo_created_idx').on(table.repositoryId, table.createdAt)],
+);
+
+export const qaMessages = pgTable(
+  'qa_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    repositoryId: uuid('repository_id')
+      .notNull()
+      .references(() => connectedRepositories.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: text('role').$type<'user' | 'assistant'>().notNull(),
+    content: text('content').notNull(),
+    citations: jsonb('citations').$type<CodeCitation[]>().notNull().default([]),
+    model: text('model'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('qa_messages_repo_user_created_idx').on(
+      table.repositoryId,
+      table.userId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export type UserRow = typeof users.$inferSelect;
+export type NewUserRow = typeof users.$inferInsert;
+export type ConnectedRepositoryRow = typeof connectedRepositories.$inferSelect;
+export type RepositoryTreeRow = typeof repositoryTrees.$inferSelect;
+export type CodeChunkRow = typeof codeChunks.$inferSelect;
+export type IndexingJobRow = typeof indexingJobs.$inferSelect;
+export type QaMessageRow = typeof qaMessages.$inferSelect;

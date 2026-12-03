@@ -1,0 +1,27 @@
+{
+  "name": "issuepilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "IssuePilot - AI Assistant for Open-Source Developers",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build --workspace=@issuepilot/shared && concurrently -n api,web -c cyan,magenta \"npm run dev --workspace=@issuepilot/api\" \"npm run dev --workspace=@issuepilot/web\"",
+    "dev:api": "npm run build --workspace=@issuepilot/shared && npm run dev --workspace=@issuepilot/api",
+    "dev:web": "npm run build --workspace=@issuepilot/shared && npm run dev --workspace=@issuepilot/web",
+    "build": "npm run build --workspace=@issuepilot/shared && npm run build --workspace=@issuepilot/api && npm run build --workspace=@issuepilot/web",
+    "test": "npm run test --workspace=@issuepilot/api && npm run test --workspace=@issuepilot/web",
+    "typecheck": "npm run typecheck --workspace=@issuepilot/shared && npm run typecheck --workspace=@issuepilot/api && npm run typecheck --workspace=@issuepilot/web",
+    "db:push": "npm run db:push --workspace=@issuepilot/api",
+    "docker:up": "docker compose up -d postgres redis",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
