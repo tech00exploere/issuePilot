@@ -1,5 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
+import { BadRequestError } from '../common/errors';
 import { isLikelyBinaryFile, parseRepositoryReference } from './github.client';
 
 describe('GitHub helpers', () => {
@@ -29,10 +29,10 @@ describe('GitHub helpers', () => {
     });
 
     it('rejects non-GitHub URLs and malformed inputs', () => {
-      expect(() => parseRepositoryReference('')).toThrow(BadRequestException);
-      expect(() => parseRepositoryReference('only-owner')).toThrow(BadRequestException);
+      expect(() => parseRepositoryReference('')).toThrow(BadRequestError);
+      expect(() => parseRepositoryReference('only-owner')).toThrow(BadRequestError);
       expect(() => parseRepositoryReference('https://gitlab.com/org/repo')).toThrow(
-        BadRequestException,
+        BadRequestError,
       );
     });
   });

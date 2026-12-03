@@ -8,10 +8,13 @@ loadDotenv({ path: path.resolve(process.cwd(), '.env'), override: true });
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  WEB_URL: z.string().url().default('http://localhost:3000'),
   API_URL: z.string().url().default('http://localhost:4000'),
   AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
   AI_SERVICE_SECRET: z.string().default('dev_ai_internal_secret_change_me'),
+  MOBILE_REDIRECT_SCHEME: z.string().min(1).default('issuepilot'),
+  ALLOWED_OAUTH_REDIRECT_PREFIXES: z
+    .string()
+    .default('issuepilot://,http://localhost:,http://127.0.0.1:'),
   DATABASE_URL: z
     .string()
     .min(1)
@@ -65,4 +68,10 @@ export function getEnv(): AppEnv {
 
 export function isGitHubOAuthConfigured(env: AppEnv = getEnv()): boolean {
   return Boolean(env.GITHUB_CLIENT_ID.trim() && env.GITHUB_CLIENT_SECRET.trim());
+}
+
+export function getAllowedOAuthRedirectPrefixes(env: AppEnv = getEnv()): string[] {
+  return env.ALLOWED_OAUTH_REDIRECT_PREFIXES.split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
 }

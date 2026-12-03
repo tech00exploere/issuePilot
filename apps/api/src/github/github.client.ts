@@ -1,19 +1,18 @@
+import {
+  BadGatewayError,
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../common/errors';
+import { getEnv } from '../config/env';
 import type {
   GitHubAvailableRepo,
   RepoBranch,
   RepoContributor,
   RepoFileContent,
   RepoTreeEntry,
-} from '@issuepilot/shared';
-import {
-  BadGatewayException,
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
-import { getEnv } from '../config/env';
+} from '../types/models';
 import type {
   GitHubBranchPayload,
   GitHubContentPayload,
@@ -62,7 +61,7 @@ const MAX_DECODABLE_FILE_BYTES = 1_000_000;
 export function parseRepositoryReference(input: string): { owner: string; repo: string } {
   const trimmed = input.trim().replace(/\/+$/, '').replace(/\.git$/i, '');
   if (!trimmed) {
-    throw new BadRequestException('Repository reference cannot be empty.');
+    throw new BadRequestError('Repository reference cannot be empty.');
   }
 
   let candidate = trimmed;
@@ -71,21 +70,21 @@ export function parseRepositoryReference(input: string): { owner: string; repo: 
     try {
       parsedUrl = new URL(trimmed);
     } catch {
-      throw new BadRequestException('Invalid repository URL.');
+      throw new BadRequestError('Invalid repository URL.');
     }
     if (!/^(www\.)?github\.com$/i.test(parsedUrl.hostname)) {
-      throw new BadRequestException('Only github.com repository URLs are supported.');
+      throw new BadRequestError('Only github.com repository URLs are supported.');
     }
     const segments = parsedUrl.pathname.split('/').filter(Boolean);
     if (segments.length < 2) {
-      throw new BadRequestException('GitHub URL must include owner and repository name.');
+      throw new BadRequestError('GitHub URL must include owner and repository name.');
     }
     candidate = `${segments[0]}/${segments[1].replace(/\.git$/i, '')}`;
   }
 
   const parts = candidate.split('/').filter(Boolean);
   if (parts.length !== 2) {
-    throw new BadRequestException(
+    throw new BadRequestError(
       'Enter a repository as owner/repo or a full https://github.com/owner/repo URL.',
     );
   }
@@ -93,7 +92,7 @@ export function parseRepositoryReference(input: string): { owner: string; repo: 
   const [owner, repo] = parts;
   const validName = /^[A-Za-z0-9_.-]+$/;
   if (!validName.test(owner) || !validName.test(repo)) {
-    throw new BadRequestException('Repository owner or name contains invalid characters.');
+    throw new BadRequestError('Repository owner or name contains invalid characters.');
   }
 
   return { owner, repo };
@@ -114,7 +113,6 @@ export function isLikelyBinaryFile(filePath: string, buffer: Buffer): boolean {
   return false;
 }
 
-@Injectable()
 export class GitHubClient {
   private async request<T>(
     path: string,
@@ -135,21 +133,21 @@ export class GitHubClient {
     });
 
     if (response.status === 401) {
-      throw new UnauthorizedException('GitHub token is invalid or expired.');
+      throw new UnauthorizedError('GitHub token is invalid or expired.');
     }
     if (response.status === 403) {
       const remaining = response.headers.get('x-ratelimit-remaining');
       if (remaining === '0') {
-        throw new ForbiddenException('GitHub API rate limit exceeded. Please try again later.');
+        throw new ForbiddenError('GitHub API rate limit exceeded. Please try again later.');
       }
-      throw new ForbiddenException('GitHub access forbidden for this resource or token scope.');
+      throw new ForbiddenError('GitHub access forbidden for this resource or token scope.');
     }
     if (response.status === 404) {
-      throw new NotFoundException('Requested GitHub resource was not found.');
+      throw new NotFoundError('Requested GitHub resource was not found.');
     }
     if (!response.ok) {
       const errorText = await response.text().catch(() => '');
-      throw new BadGatewayException(
+      throw new BadGatewayError(
         `GitHub API request failed (${response.status}): ${errorText || response.statusText}`,
       );
     }
@@ -181,7 +179,7 @@ export class GitHubClient {
     });
 
     if (!response.ok) {
-      throw new BadGatewayException('Failed to exchange GitHub OAuth code.');
+      throw new BadGatewayError('Failed to exchange GitHub OAuth code.');
     }
 
     const payload = (await response.json()) as {
@@ -192,7 +190,7 @@ export class GitHubClient {
     };
 
     if (!payload.access_token) {
-      throw new UnauthorizedException(
+      throw new UnauthorizedError(
         payload.error_description || payload.error || 'GitHub OAuth did not return an access token.',
       );
     }
@@ -370,7 +368,7 @@ export class GitHubClient {
     );
 
     if (!Array.isArray(data)) {
-      throw new BadRequestException('Requested path is a file, not a directory.');
+      throw new BadRequestError('Requested path is a file, not a directory.');
     }
 
     return data
@@ -393,7 +391,7 @@ export class GitHubClient {
   ): Promise<RepoFileContent> {
     const normalizedPath = filePath.replace(/^\/+/, '');
     if (!normalizedPath || normalizedPath.includes('..')) {
-      throw new BadRequestException('Invalid file path.');
+      throw new BadRequestError('Invalid file path.');
     }
 
     const encodedOwner = encodeURIComponent(owner);
@@ -406,7 +404,7 @@ export class GitHubClient {
     );
 
     if (Array.isArray(data) || data.type !== 'file') {
-      throw new BadRequestException('Requested path does not point to a file.');
+      throw new BadRequestError('Requested path does not point to a file.');
     }
 
     const htmlUrl =
@@ -462,3 +460,5 @@ export class GitHubClient {
     };
   }
 }
+
+export const githubClient = new GitHubClient();

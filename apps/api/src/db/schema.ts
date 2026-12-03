@@ -1,10 +1,3 @@
-import type {
-  AuthMethod,
-  CodeCitation,
-  IndexingJobStatus,
-  RepoTreeEntry,
-  RepositoryIndexStatus,
-} from '@issuepilot/shared';
 import {
   bigint,
   boolean,
@@ -18,6 +11,13 @@ import {
   uuid,
   vector,
 } from 'drizzle-orm/pg-core';
+import type {
+  AuthMethod,
+  CodeCitation,
+  IndexingJobStatus,
+  RepoTreeEntry,
+  RepositoryIndexStatus,
+} from '../types/models';
 
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),

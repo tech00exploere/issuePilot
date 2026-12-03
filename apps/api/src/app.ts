@@ -1,0 +1,37 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { errorMiddleware } from './common/errors';
+import { authRouter } from './routes/auth.routes';
+import { healthRouter } from './routes/health.routes';
+import { ragRouter } from './routes/rag.routes';
+import { repositoriesRouter } from './routes/repositories.routes';
+
+export function createApp(): Express {
+  const app = express();
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: true,
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    }),
+  );
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+
+  app.use('/api/health', healthRouter);
+  app.use('/api/auth', authRouter);
+  app.use('/api/repositories', repositoriesRouter);
+  app.use('/api/repositories', ragRouter);
+
+  app.use((_req, res) => {
+    res.status(404).json({ statusCode: 404, message: 'Route not found.' });
+  });
+
+  app.use(errorMiddleware);
+
+  return app;
+}
