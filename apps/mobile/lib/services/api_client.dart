@@ -248,6 +248,78 @@ class IssuePilotApiClient {
     );
   }
 
+  Future<ContributionsDashboardResponse> getContributionsDashboard({
+    String? repoId,
+  }) async {
+    final query = <String, String>{};
+    if (repoId != null && repoId.isNotEmpty) {
+      query['repoId'] = repoId;
+    }
+    final json = await _requestJson(
+      'GET',
+      '/contributions',
+      queryParameters: query.isEmpty ? null : query,
+    );
+    return ContributionsDashboardResponse.fromJson(json);
+  }
+
+  Future<TrackedContribution> trackIssue({
+    String? repositoryId,
+    required String repoFullName,
+    required int issueNumber,
+    required String issueTitle,
+    required String issueUrl,
+    String status = 'working_on',
+    String? notes,
+    int? prNumber,
+    String? prUrl,
+  }) async {
+    final payload = <String, dynamic>{
+      'repoFullName': repoFullName,
+      'issueNumber': issueNumber,
+      'issueTitle': issueTitle,
+      'issueUrl': issueUrl,
+      'status': status,
+    };
+    if (repositoryId != null && repositoryId.isNotEmpty) {
+      payload['repositoryId'] = repositoryId;
+    }
+    if (notes != null && notes.trim().isNotEmpty) {
+      payload['notes'] = notes.trim();
+    }
+    if (prNumber != null && prNumber > 0) {
+      payload['prNumber'] = prNumber;
+    }
+    if (prUrl != null && prUrl.trim().isNotEmpty) {
+      payload['prUrl'] = prUrl.trim();
+    }
+
+    final json = await _requestJson(
+      'POST',
+      '/contributions/track',
+      body: payload,
+    );
+    return TrackedContribution.fromJson(
+      json['contribution'] as Map<String, dynamic>,
+    );
+  }
+
+  Future<void> removeTrackedContribution(String contributionId) async {
+    await _requestJson('DELETE', '/contributions/$contributionId');
+  }
+
+  Future<RepositoryPullRequestsResponse> listRepositoryPullRequests(
+    String repositoryId, {
+    String state = 'all',
+  }) async {
+    final json = await _requestJson(
+      'GET',
+      '/repositories/$repositoryId/pulls',
+      queryParameters: {'state': state},
+    );
+    return RepositoryPullRequestsResponse.fromJson(json);
+  }
+
   Future<void> disconnectRepository(String repositoryId) async {
     await _requestJson('DELETE', '/repositories/$repositoryId');
   }

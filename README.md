@@ -5,14 +5,16 @@ IssuePilot is a mobile-first developer assistant built with **Flutter**, **Expre
 ## Architecture
 
 - **`apps/mobile`** — Flutter mobile app (Android & iOS)
-  - GitHub OAuth (`issuepilot://auth/callback` deep link) + PAT quickstart + configurable Express server URL (`10.0.2.2:4000` for Android Emulator, `localhost:4000` for iOS Simulator)
+  - GitHub OAuth (`issuepilot://auth/callback` deep link) + PAT quickstart + configurable Express server URL (`--dart-define=API_BASE_URL`, `10.0.2.2:4000` for Android Emulator, `localhost:4000` for iOS Simulator)
   - Connected workspaces dashboard & accessible GitHub repo selector
   - Responsive Codebase Explorer (branch switcher, language breakdown, recommended starting files, searchable file tree, rendered Markdown & line-numbered source viewer)
   - AI Codebase Q&A with background indexing progress polling and tappable line-range citations that open and highlight lines in the Explorer
+  - AI Issue Discovery & Task Breakdown (heuristic beginner/intermediate/advanced scoring, cached Gemini root-cause analysis, files to inspect, implementation checklist)
+  - Contribution & PR Tracking Dashboard (assigned & tracked issues, submitted PR review statuses, merged contributions, and cross-repository activity + per-repo PR viewer)
 - **`apps/api`** — Express + TypeScript backend API (`:4000/api`)
   - Bearer JWT auth + AES-256-GCM encrypted GitHub tokens
   - Drizzle ORM + PostgreSQL (`pgvector`) + Redis (`BullMQ` background indexing queue)
-  - GitHub REST integration, tree caching, and RAG Q&A orchestration
+  - GitHub REST integration, tree caching, RAG Q&A orchestration, issue analysis, and cross-repo contribution/PR tracking (`/api/contributions`, `/api/repositories/:id/pulls`)
 - **`services/ai`** — Python FastAPI RAG service (`:8000`)
   - Single-request GitHub tarball ingestion, symbol-aware code chunking, Gemini embeddings (`gemini-embedding-001`), `pgvector` HNSW search, and grounded Gemini (`gemini-2.5-flash`) Q&A
 - **`docker-compose.yml`** — PostgreSQL 16 (`pgvector/pgvector:pg16`), Redis 7, and FastAPI AI container

@@ -196,3 +196,36 @@ export type CodeChunkRow = typeof codeChunks.$inferSelect;
 export type IndexingJobRow = typeof indexingJobs.$inferSelect;
 export type QaMessageRow = typeof qaMessages.$inferSelect;
 export type IssueAnalysisRow = typeof issueAnalyses.$inferSelect;
+
+export const trackedContributions = pgTable(
+  'tracked_contributions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    repositoryId: uuid('repository_id').references(() => connectedRepositories.id, {
+      onDelete: 'set null',
+    }),
+    repoFullName: text('repo_full_name').notNull(),
+    issueNumber: integer('issue_number').notNull(),
+    issueTitle: text('issue_title').notNull(),
+    issueUrl: text('issue_url').notNull(),
+    status: text('status').notNull().default('working_on'),
+    notes: text('notes'),
+    prNumber: integer('pr_number'),
+    prUrl: text('pr_url'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    userRepoIssueIdx: uniqueIndex('tracked_contributions_user_repo_issue_idx').on(
+      table.userId,
+      table.repoFullName,
+      table.issueNumber,
+    ),
+    userIdx: index('tracked_contributions_user_idx').on(table.userId),
+  }),
+);
+
+export type TrackedContributionRow = typeof trackedContributions.$inferSelect;

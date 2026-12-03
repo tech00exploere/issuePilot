@@ -21,7 +21,10 @@ import type {
   GitHubEmailEntry,
   GitHubIssueCommentPayload,
   GitHubIssuePayload,
+  GitHubPullRequestPayload,
+  GitHubPullRequestReviewPayload,
   GitHubRepoPayload,
+  GitHubSearchIssuesResponsePayload,
   GitHubTreeResponsePayload,
   GitHubUserProfile,
 } from './github.types';
@@ -523,6 +526,59 @@ export class GitHubClient {
       topics: repo.topics ?? [],
       updatedAt: repo.updated_at,
     };
+  }
+  async listRepositoryPullRequests(
+    token: string,
+    owner: string,
+    repo: string,
+    options?: { state?: 'open' | 'closed' | 'all'; perPage?: number },
+  ): Promise<GitHubPullRequestPayload[]> {
+    const state = options?.state ?? 'all';
+    const perPage = Math.min(Math.max(options?.perPage ?? 30, 1), 100);
+    const { data } = await this.request<GitHubPullRequestPayload[]>(
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=${state}&sort=updated&direction=desc&per_page=${perPage}`,
+      token,
+    );
+    return data;
+  }
+
+  async getPullRequest(
+    token: string,
+    owner: string,
+    repo: string,
+    pullNumber: number,
+  ): Promise<GitHubPullRequestPayload> {
+    const { data } = await this.request<GitHubPullRequestPayload>(
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/${pullNumber}`,
+      token,
+    );
+    return data;
+  }
+
+  async listPullRequestReviews(
+    token: string,
+    owner: string,
+    repo: string,
+    pullNumber: number,
+  ): Promise<GitHubPullRequestReviewPayload[]> {
+    const { data } = await this.request<GitHubPullRequestReviewPayload[]>(
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/${pullNumber}/reviews?per_page=100`,
+      token,
+    );
+    return data;
+  }
+
+  async searchIssuesAndPullRequests(
+    token: string,
+    query: string,
+    perPage = 40,
+  ): Promise<GitHubSearchIssuesResponsePayload> {
+    const clampedPerPage = Math.min(Math.max(perPage, 1), 100);
+    const { data } = await this.request<GitHubSearchIssuesResponsePayload>(
+      `/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=${clampedPerPage}`,
+      token,
+    );
+    return data;
   }
 }
 

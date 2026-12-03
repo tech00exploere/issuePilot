@@ -8,6 +8,7 @@ import '../widgets/codebase_qa_tab.dart';
 import '../widgets/file_explorer_tab.dart';
 import '../widgets/issues_tab.dart';
 import '../widgets/language_bar.dart';
+import '../widgets/pull_requests_tab.dart';
 
 class RepoWorkspaceScreen extends StatefulWidget {
   const RepoWorkspaceScreen({
@@ -47,7 +48,7 @@ class _RepoWorkspaceScreenState extends State<RepoWorkspaceScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
     _activeBranch = widget.initialRepository.defaultBranch;
     _loadWorkspace();
   }
@@ -245,6 +246,7 @@ class _RepoWorkspaceScreenState extends State<RepoWorkspaceScreen>
             Tab(icon: Icon(Icons.account_tree_outlined, size: 18), text: 'Explorer'),
             Tab(icon: Icon(Icons.auto_awesome_outlined, size: 18), text: 'AI Q&A'),
             Tab(icon: Icon(Icons.bug_report_outlined, size: 18), text: 'Issues'),
+            Tab(icon: Icon(Icons.call_split, size: 18), text: 'PRs'),
           ],
         ),
       ),
@@ -297,6 +299,10 @@ class _RepoWorkspaceScreenState extends State<RepoWorkspaceScreen>
                       repoFullName: repo.fullName,
                       apiClient: widget.apiClient,
                       onOpenCitation: _handleOpenCitation,
+                    ),
+                    PullRequestsTab(
+                      repositoryId: widget.repositoryId,
+                      apiClient: widget.apiClient,
                     ),
                   ],
                 ),
@@ -479,12 +485,12 @@ class _RepoWorkspaceScreenState extends State<RepoWorkspaceScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
                 Text(
-                  'Upcoming Roadmap',
+                  'Completed Phases',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 SizedBox(height: 8),
                 Text(
-                  '• Phase 4: Contribution & Pull Request tracking dashboard',
+                  '• Phase 1–2: Explorer, code citations & RAG Q&A\n• Phase 3: AI issue discovery & task breakdown\n• Phase 4: Contribution & PR tracking dashboard',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,

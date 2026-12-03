@@ -32,6 +32,8 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   final Set<int> _checkedSteps = {};
   bool _loading = true;
   bool _analyzing = false;
+  bool _tracking = false;
+  bool _tracked = false;
   String? _errorMessage;
 
   @override
@@ -87,6 +89,31 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     }
   }
 
+  Future<void> _trackThisIssue(GitHubIssueItem issue) async {
+    setState(() => _tracking = true);
+    try {
+      await widget.apiClient.trackIssue(
+        repositoryId: widget.repositoryId,
+        repoFullName: widget.repoFullName,
+        issueNumber: issue.number,
+        issueTitle: issue.title,
+        issueUrl: issue.htmlUrl,
+        status: 'working_on',
+      );
+      if (!mounted) return;
+      setState(() => _tracked = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Tracked #${issue.number} in Contributions dashboard'),
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _tracking = false);
+    }
+  }
+
   Color _difficultyColor(String difficulty) {
     return switch (difficulty) {
       'beginner' => AppColors.emerald,
@@ -107,6 +134,14 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            tooltip: _tracked ? 'Tracked in Contributions' : 'Mark as Working On',
+            icon: Icon(
+              _tracked ? Icons.bookmark_added : Icons.bookmark_add_outlined,
+              color: _tracked ? AppColors.emerald : null,
+            ),
+            onPressed: _tracking ? null : () => _trackThisIssue(issue),
+          ),
           IconButton(
             tooltip: 'Open issue on GitHub',
             icon: const Icon(Icons.open_in_new),

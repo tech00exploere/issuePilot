@@ -37,6 +37,15 @@ describe('Express API routes', () => {
     expect(res.body.statusCode).toBe(401);
   });
 
+  it('protects contribution endpoints when unauthenticated', async () => {
+    const res = await request(app).get('/api/contributions');
+    expect(res.status).toBe(401);
+    expect(res.body.statusCode).toBe(401);
+
+    const trackRes = await request(app).post('/api/contributions/track').send({});
+    expect(trackRes.status).toBe(401);
+  });
+
   it('returns 404 JSON on unknown routes', async () => {
     const res = await request(app).get('/api/does-not-exist');
     expect(res.status).toBe(404);

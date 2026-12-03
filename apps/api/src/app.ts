@@ -6,6 +6,10 @@ import { errorMiddleware } from './common/errors';
 import { authRouter } from './routes/auth.routes';
 import { healthRouter } from './routes/health.routes';
 import { issuesRouter } from './routes/issues.routes';
+import {
+  contributionsRouter,
+  repoPullRequestsRouter,
+} from './routes/contributions.routes';
 import { ragRouter } from './routes/rag.routes';
 import { repositoriesRouter } from './routes/repositories.routes';
 
@@ -36,6 +40,8 @@ export function createApp(): Express {
   app.use('/api/repositories', repositoriesRouter);
   app.use('/api/repositories', ragRouter);
   app.use('/api/repositories', issuesRouter);
+  app.use('/api/repositories', repoPullRequestsRouter);
+  app.use('/api/contributions', contributionsRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ statusCode: 404, message: 'Route not found.' });

@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/api_client.dart';
 import '../theme/app_theme.dart';
 import '../utils/file_tree.dart';
+import '../widgets/contributions_tab.dart';
 import 'repo_workspace_screen.dart';
 
 const List<String> _starterRepos = [
@@ -218,14 +219,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
             selectedIcon: Icon(Icons.folder_shared),
             label: 'My GitHub',
           ),
+          const NavigationDestination(
+            icon: Icon(Icons.track_changes_outlined),
+            selectedIcon: Icon(Icons.track_changes),
+            label: 'Contributions',
+          ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadData,
-        child: _tabIndex == 0
-            ? _buildWorkspacesTab(connectedNames)
-            : _buildMyGitHubTab(filteredAvailable, connectedNames),
-      ),
+      body: _tabIndex == 2
+          ? ContributionsTab(
+              apiClient: widget.apiClient,
+              connectedRepos: _connectedRepos,
+              onOpenRepoWorkspace: (repo) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => RepoWorkspaceScreen(
+                      repositoryId: repo.id,
+                      initialRepository: repo,
+                      apiClient: widget.apiClient,
+                    ),
+                  ),
+                );
+              },
+            )
+          : RefreshIndicator(
+              onRefresh: _loadData,
+              child: _tabIndex == 0
+                  ? _buildWorkspacesTab(connectedNames)
+                  : _buildMyGitHubTab(filteredAvailable, connectedNames),
+            ),
     );
   }
 

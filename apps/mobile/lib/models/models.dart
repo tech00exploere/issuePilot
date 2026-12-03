@@ -710,3 +710,331 @@ class IssueDetailResponse {
     );
   }
 }
+
+class TrackedContribution {
+  TrackedContribution({
+    required this.id,
+    this.repositoryId,
+    required this.repoFullName,
+    required this.issueNumber,
+    required this.issueTitle,
+    required this.issueUrl,
+    required this.status,
+    this.notes,
+    this.prNumber,
+    this.prUrl,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String? repositoryId;
+  final String repoFullName;
+  final int issueNumber;
+  final String issueTitle;
+  final String issueUrl;
+  final String status;
+  final String? notes;
+  final int? prNumber;
+  final String? prUrl;
+  final String createdAt;
+  final String updatedAt;
+
+  factory TrackedContribution.fromJson(Map<String, dynamic> json) {
+    return TrackedContribution(
+      id: json['id'] as String,
+      repositoryId: json['repositoryId'] as String?,
+      repoFullName: json['repoFullName'] as String,
+      issueNumber: (json['issueNumber'] as num).toInt(),
+      issueTitle: json['issueTitle'] as String,
+      issueUrl: json['issueUrl'] as String,
+      status: json['status'] as String? ?? 'working_on',
+      notes: json['notes'] as String?,
+      prNumber: (json['prNumber'] as num?)?.toInt(),
+      prUrl: json['prUrl'] as String?,
+      createdAt: json['createdAt'] as String? ?? '',
+      updatedAt: json['updatedAt'] as String? ?? '',
+    );
+  }
+}
+
+class ContributionPullRequest {
+  ContributionPullRequest({
+    required this.id,
+    required this.number,
+    required this.title,
+    required this.htmlUrl,
+    required this.repoFullName,
+    this.repositoryId,
+    required this.state,
+    required this.draft,
+    required this.merged,
+    required this.reviewStatus,
+    required this.authorLogin,
+    this.authorAvatarUrl,
+    this.headRef,
+    this.baseRef,
+    required this.commentsCount,
+    this.commitsCount,
+    this.additions,
+    this.deletions,
+    this.changedFiles,
+    required this.labels,
+    required this.createdAt,
+    required this.updatedAt,
+    this.mergedAt,
+  });
+
+  final int id;
+  final int number;
+  final String title;
+  final String htmlUrl;
+  final String repoFullName;
+  final String? repositoryId;
+  final String state;
+  final bool draft;
+  final bool merged;
+  final String reviewStatus;
+  final String authorLogin;
+  final String? authorAvatarUrl;
+  final String? headRef;
+  final String? baseRef;
+  final int commentsCount;
+  final int? commitsCount;
+  final int? additions;
+  final int? deletions;
+  final int? changedFiles;
+  final List<GitHubIssueLabel> labels;
+  final String createdAt;
+  final String updatedAt;
+  final String? mergedAt;
+
+  factory ContributionPullRequest.fromJson(Map<String, dynamic> json) {
+    return ContributionPullRequest(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      number: (json['number'] as num).toInt(),
+      title: json['title'] as String? ?? '',
+      htmlUrl: json['htmlUrl'] as String? ?? '',
+      repoFullName: json['repoFullName'] as String? ?? '',
+      repositoryId: json['repositoryId'] as String?,
+      state: json['state'] as String? ?? 'open',
+      draft: json['draft'] as bool? ?? false,
+      merged: json['merged'] as bool? ?? false,
+      reviewStatus: json['reviewStatus'] as String? ?? 'open',
+      authorLogin: json['authorLogin'] as String? ?? 'unknown',
+      authorAvatarUrl: json['authorAvatarUrl'] as String?,
+      headRef: json['headRef'] as String?,
+      baseRef: json['baseRef'] as String?,
+      commentsCount: (json['commentsCount'] as num?)?.toInt() ?? 0,
+      commitsCount: (json['commitsCount'] as num?)?.toInt(),
+      additions: (json['additions'] as num?)?.toInt(),
+      deletions: (json['deletions'] as num?)?.toInt(),
+      changedFiles: (json['changedFiles'] as num?)?.toInt(),
+      labels: (json['labels'] as List<dynamic>? ?? const [])
+          .map((e) => GitHubIssueLabel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      createdAt: json['createdAt'] as String? ?? '',
+      updatedAt: json['updatedAt'] as String? ?? '',
+      mergedAt: json['mergedAt'] as String?,
+    );
+  }
+}
+
+class ContributionIssueItem {
+  ContributionIssueItem({
+    required this.id,
+    required this.repoFullName,
+    this.repositoryId,
+    required this.issueNumber,
+    required this.title,
+    required this.htmlUrl,
+    required this.state,
+    required this.source,
+    this.trackingId,
+    this.trackingStatus,
+    this.notes,
+    this.linkedPrNumber,
+    this.linkedPrUrl,
+    required this.labels,
+    required this.commentsCount,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String repoFullName;
+  final String? repositoryId;
+  final int issueNumber;
+  final String title;
+  final String htmlUrl;
+  final String state;
+  final String source;
+  final String? trackingId;
+  final String? trackingStatus;
+  final String? notes;
+  final int? linkedPrNumber;
+  final String? linkedPrUrl;
+  final List<GitHubIssueLabel> labels;
+  final int commentsCount;
+  final String updatedAt;
+
+  factory ContributionIssueItem.fromJson(Map<String, dynamic> json) {
+    return ContributionIssueItem(
+      id: json['id'] as String? ?? '',
+      repoFullName: json['repoFullName'] as String? ?? '',
+      repositoryId: json['repositoryId'] as String?,
+      issueNumber: (json['issueNumber'] as num).toInt(),
+      title: json['title'] as String? ?? '',
+      htmlUrl: json['htmlUrl'] as String? ?? '',
+      state: json['state'] as String? ?? 'open',
+      source: json['source'] as String? ?? 'tracked',
+      trackingId: json['trackingId'] as String?,
+      trackingStatus: json['trackingStatus'] as String?,
+      notes: json['notes'] as String?,
+      linkedPrNumber: (json['linkedPrNumber'] as num?)?.toInt(),
+      linkedPrUrl: json['linkedPrUrl'] as String?,
+      labels: (json['labels'] as List<dynamic>? ?? const [])
+          .map((e) => GitHubIssueLabel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      commentsCount: (json['commentsCount'] as num?)?.toInt() ?? 0,
+      updatedAt: json['updatedAt'] as String? ?? '',
+    );
+  }
+}
+
+class RepoContributionStats {
+  RepoContributionStats({
+    required this.repoFullName,
+    this.repositoryId,
+    required this.assignedIssuesCount,
+    required this.trackedIssuesCount,
+    required this.openPrsCount,
+    required this.mergedPrsCount,
+    required this.changesRequestedCount,
+    required this.approvedCount,
+    required this.lastActivityAt,
+  });
+
+  final String repoFullName;
+  final String? repositoryId;
+  final int assignedIssuesCount;
+  final int trackedIssuesCount;
+  final int openPrsCount;
+  final int mergedPrsCount;
+  final int changesRequestedCount;
+  final int approvedCount;
+  final String lastActivityAt;
+
+  factory RepoContributionStats.fromJson(Map<String, dynamic> json) {
+    return RepoContributionStats(
+      repoFullName: json['repoFullName'] as String? ?? '',
+      repositoryId: json['repositoryId'] as String?,
+      assignedIssuesCount: (json['assignedIssuesCount'] as num?)?.toInt() ?? 0,
+      trackedIssuesCount: (json['trackedIssuesCount'] as num?)?.toInt() ?? 0,
+      openPrsCount: (json['openPrsCount'] as num?)?.toInt() ?? 0,
+      mergedPrsCount: (json['mergedPrsCount'] as num?)?.toInt() ?? 0,
+      changesRequestedCount: (json['changesRequestedCount'] as num?)?.toInt() ?? 0,
+      approvedCount: (json['approvedCount'] as num?)?.toInt() ?? 0,
+      lastActivityAt: json['lastActivityAt'] as String? ?? '',
+    );
+  }
+}
+
+class ContributionSummary {
+  ContributionSummary({
+    required this.activeIssues,
+    required this.openPrs,
+    required this.reviewRequiredPrs,
+    required this.changesRequestedPrs,
+    required this.approvedPrs,
+    required this.mergedPrs,
+    required this.closedPrs,
+    required this.repositoriesContributed,
+  });
+
+  final int activeIssues;
+  final int openPrs;
+  final int reviewRequiredPrs;
+  final int changesRequestedPrs;
+  final int approvedPrs;
+  final int mergedPrs;
+  final int closedPrs;
+  final int repositoriesContributed;
+
+  factory ContributionSummary.fromJson(Map<String, dynamic> json) {
+    return ContributionSummary(
+      activeIssues: (json['activeIssues'] as num?)?.toInt() ?? 0,
+      openPrs: (json['openPrs'] as num?)?.toInt() ?? 0,
+      reviewRequiredPrs: (json['reviewRequiredPrs'] as num?)?.toInt() ?? 0,
+      changesRequestedPrs: (json['changesRequestedPrs'] as num?)?.toInt() ?? 0,
+      approvedPrs: (json['approvedPrs'] as num?)?.toInt() ?? 0,
+      mergedPrs: (json['mergedPrs'] as num?)?.toInt() ?? 0,
+      closedPrs: (json['closedPrs'] as num?)?.toInt() ?? 0,
+      repositoriesContributed:
+          (json['repositoriesContributed'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class ContributionsDashboardResponse {
+  ContributionsDashboardResponse({
+    required this.summary,
+    required this.issues,
+    required this.pullRequests,
+    required this.repositories,
+    required this.fetchedAt,
+    required this.warnings,
+  });
+
+  final ContributionSummary summary;
+  final List<ContributionIssueItem> issues;
+  final List<ContributionPullRequest> pullRequests;
+  final List<RepoContributionStats> repositories;
+  final String fetchedAt;
+  final List<String> warnings;
+
+  factory ContributionsDashboardResponse.fromJson(Map<String, dynamic> json) {
+    return ContributionsDashboardResponse(
+      summary: ContributionSummary.fromJson(
+        json['summary'] as Map<String, dynamic>? ?? const {},
+      ),
+      issues: (json['issues'] as List<dynamic>? ?? const [])
+          .map((e) => ContributionIssueItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      pullRequests: (json['pullRequests'] as List<dynamic>? ?? const [])
+          .map((e) => ContributionPullRequest.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      repositories: (json['repositories'] as List<dynamic>? ?? const [])
+          .map((e) => RepoContributionStats.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      fetchedAt: json['fetchedAt'] as String? ?? '',
+      warnings: (json['warnings'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+    );
+  }
+}
+
+class RepositoryPullRequestsResponse {
+  RepositoryPullRequestsResponse({
+    required this.repositoryId,
+    required this.repoFullName,
+    required this.pullRequests,
+    required this.fetchedAt,
+  });
+
+  final String repositoryId;
+  final String repoFullName;
+  final List<ContributionPullRequest> pullRequests;
+  final String fetchedAt;
+
+  factory RepositoryPullRequestsResponse.fromJson(Map<String, dynamic> json) {
+    return RepositoryPullRequestsResponse(
+      repositoryId: json['repositoryId'] as String? ?? '',
+      repoFullName: json['repoFullName'] as String? ?? '',
+      pullRequests: (json['pullRequests'] as List<dynamic>? ?? const [])
+          .map((e) => ContributionPullRequest.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      fetchedAt: json['fetchedAt'] as String? ?? '',
+    );
+  }
+}

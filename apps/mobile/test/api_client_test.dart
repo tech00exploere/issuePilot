@@ -186,4 +186,149 @@ void main() {
     expect(breakdown.difficulty, 'beginner');
     expect(breakdown.implementationPlan, hasLength(2));
   });
+
+  test('getContributionsDashboard and trackIssue parse Phase 4 responses', () async {
+    final client = MockClient((req) async {
+      if (req.url.path.endsWith('/contributions/track')) {
+        return http.Response(
+          jsonEncode({
+            'contribution': {
+              'id': 'c1',
+              'repositoryId': 'r1',
+              'repoFullName': 'TwiN/gatus',
+              'issueNumber': 12,
+              'issueTitle': 'Fix IPv6 host split',
+              'issueUrl': 'https://github.com/TwiN/gatus/issues/12',
+              'status': 'pr_submitted',
+              'notes': 'Opened fix branch',
+              'prNumber': 45,
+              'prUrl': 'https://github.com/TwiN/gatus/pull/45',
+              'createdAt': '2026-12-03T10:00:00.000Z',
+              'updatedAt': '2026-12-04T09:00:00.000Z',
+            },
+          }),
+          201,
+        );
+      }
+
+      if (req.url.path.endsWith('/contributions')) {
+        return http.Response(
+          jsonEncode({
+            'summary': {
+              'activeIssues': 1,
+              'openPrs': 1,
+              'reviewRequiredPrs': 0,
+              'changesRequestedPrs': 0,
+              'approvedPrs': 1,
+              'mergedPrs': 1,
+              'closedPrs': 0,
+              'repositoriesContributed': 2,
+            },
+            'issues': [
+              {
+                'id': 'twin/gatus#12',
+                'repoFullName': 'TwiN/gatus',
+                'repositoryId': 'r1',
+                'issueNumber': 12,
+                'title': 'Fix IPv6 host split',
+                'htmlUrl': 'https://github.com/TwiN/gatus/issues/12',
+                'state': 'open',
+                'source': 'both',
+                'trackingId': 'c1',
+                'trackingStatus': 'working_on',
+                'notes': 'Working on test case',
+                'linkedPrNumber': 45,
+                'linkedPrUrl': 'https://github.com/TwiN/gatus/pull/45',
+                'labels': [],
+                'commentsCount': 2,
+                'updatedAt': '2026-12-04T09:00:00.000Z',
+              }
+            ],
+            'pullRequests': [
+              {
+                'id': 9001,
+                'number': 45,
+                'title': 'fix: handle IPv6 host split',
+                'htmlUrl': 'https://github.com/TwiN/gatus/pull/45',
+                'repoFullName': 'TwiN/gatus',
+                'repositoryId': 'r1',
+                'state': 'open',
+                'draft': false,
+                'merged': false,
+                'reviewStatus': 'approved',
+                'authorLogin': 'techexploere',
+                'authorAvatarUrl': null,
+                'headRef': 'fix/ipv6',
+                'baseRef': 'master',
+                'commentsCount': 1,
+                'commitsCount': 1,
+                'additions': 12,
+                'deletions': 3,
+                'changedFiles': 2,
+                'labels': [],
+                'createdAt': '2026-12-03T11:00:00.000Z',
+                'updatedAt': '2026-12-04T08:00:00.000Z',
+                'mergedAt': null,
+              }
+            ],
+            'repositories': [
+              {
+                'repoFullName': 'TwiN/gatus',
+                'repositoryId': 'r1',
+                'assignedIssuesCount': 1,
+                'trackedIssuesCount': 1,
+                'openPrsCount': 1,
+                'mergedPrsCount': 0,
+                'changesRequestedCount': 0,
+                'approvedCount': 1,
+                'lastActivityAt': '2026-12-04T09:00:00.000Z',
+              }
+            ],
+            'fetchedAt': '2026-12-04T09:05:00.000Z',
+            'warnings': [],
+          }),
+          200,
+        );
+      }
+
+      return http.Response(
+        jsonEncode({
+          'repositoryId': 'r1',
+          'repoFullName': 'TwiN/gatus',
+          'pullRequests': [],
+          'fetchedAt': '2026-12-04T09:05:00.000Z',
+        }),
+        200,
+      );
+    });
+
+    final api = IssuePilotApiClient(
+      baseUrl: 'http://localhost:4000/api',
+      httpClient: client,
+      authToken: 'jwt_abc_123',
+    );
+
+    final tracked = await api.trackIssue(
+      repositoryId: 'r1',
+      repoFullName: 'TwiN/gatus',
+      issueNumber: 12,
+      issueTitle: 'Fix IPv6 host split',
+      issueUrl: 'https://github.com/TwiN/gatus/issues/12',
+      status: 'pr_submitted',
+      prNumber: 45,
+      prUrl: 'https://github.com/TwiN/gatus/pull/45',
+    );
+    expect(tracked.status, 'pr_submitted');
+    expect(tracked.prNumber, 45);
+
+    final dashboard = await api.getContributionsDashboard();
+    expect(dashboard.summary.approvedPrs, 1);
+    expect(dashboard.summary.repositoriesContributed, 2);
+    expect(dashboard.issues.first.linkedPrNumber, 45);
+    expect(dashboard.pullRequests.first.reviewStatus, 'approved');
+
+    final repoPrs = await api.listRepositoryPullRequests('r1');
+    expect(repoPrs.repoFullName, 'TwiN/gatus');
+    expect(repoPrs.pullRequests, isEmpty);
+  });
 }

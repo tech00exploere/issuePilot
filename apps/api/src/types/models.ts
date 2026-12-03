@@ -228,3 +228,129 @@ export interface IssueDetailResponse {
   comments: GitHubIssueComment[];
   analysis: IssueBreakdown | null;
 }
+
+export type ContributionPrStatus =
+  | 'open'
+  | 'draft'
+  | 'review_required'
+  | 'commented'
+  | 'changes_requested'
+  | 'approved'
+  | 'merged'
+  | 'closed';
+
+export type TrackedContributionStatus =
+  | 'working_on'
+  | 'pr_submitted'
+  | 'completed';
+
+export interface TrackedContribution {
+  id: string;
+  repositoryId: string | null;
+  repoFullName: string;
+  issueNumber: number;
+  issueTitle: string;
+  issueUrl: string;
+  status: TrackedContributionStatus;
+  notes: string | null;
+  prNumber: number | null;
+  prUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TrackIssueRequest {
+  repositoryId?: string | null;
+  repoFullName: string;
+  issueNumber: number;
+  issueTitle: string;
+  issueUrl: string;
+  status?: TrackedContributionStatus;
+  notes?: string | null;
+  prNumber?: number | null;
+  prUrl?: string | null;
+}
+
+export interface ContributionPullRequest {
+  id: number;
+  number: number;
+  title: string;
+  htmlUrl: string;
+  repoFullName: string;
+  repositoryId: string | null;
+  state: 'open' | 'closed';
+  draft: boolean;
+  merged: boolean;
+  reviewStatus: ContributionPrStatus;
+  authorLogin: string;
+  authorAvatarUrl: string | null;
+  headRef: string | null;
+  baseRef: string | null;
+  commentsCount: number;
+  commitsCount: number | null;
+  additions: number | null;
+  deletions: number | null;
+  changedFiles: number | null;
+  labels: GitHubIssueLabel[];
+  createdAt: string;
+  updatedAt: string;
+  mergedAt: string | null;
+}
+
+export interface ContributionIssueItem {
+  id: string;
+  repoFullName: string;
+  repositoryId: string | null;
+  issueNumber: number;
+  title: string;
+  htmlUrl: string;
+  state: 'open' | 'closed';
+  source: 'assigned' | 'tracked' | 'both';
+  trackingId: string | null;
+  trackingStatus: TrackedContributionStatus | null;
+  notes: string | null;
+  linkedPrNumber: number | null;
+  linkedPrUrl: string | null;
+  labels: GitHubIssueLabel[];
+  commentsCount: number;
+  updatedAt: string;
+}
+
+export interface RepoContributionStats {
+  repoFullName: string;
+  repositoryId: string | null;
+  assignedIssuesCount: number;
+  trackedIssuesCount: number;
+  openPrsCount: number;
+  mergedPrsCount: number;
+  changesRequestedCount: number;
+  approvedCount: number;
+  lastActivityAt: string;
+}
+
+export interface ContributionSummary {
+  activeIssues: number;
+  openPrs: number;
+  reviewRequiredPrs: number;
+  changesRequestedPrs: number;
+  approvedPrs: number;
+  mergedPrs: number;
+  closedPrs: number;
+  repositoriesContributed: number;
+}
+
+export interface ContributionsDashboardResponse {
+  summary: ContributionSummary;
+  issues: ContributionIssueItem[];
+  pullRequests: ContributionPullRequest[];
+  repositories: RepoContributionStats[];
+  fetchedAt: string;
+  warnings: string[];
+}
+
+export interface RepositoryPullRequestsResponse {
+  repositoryId: string;
+  repoFullName: string;
+  pullRequests: ContributionPullRequest[];
+  fetchedAt: string;
+}
