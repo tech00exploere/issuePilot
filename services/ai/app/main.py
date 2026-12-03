@@ -67,6 +67,31 @@ class AskCodebaseResponse(BaseModel):
     model: str
 
 
+class AnalyzeIssueRequest(BaseModel):
+    repository_id: str
+    repo_full_name: str
+    branch: str
+    issue_number: int
+    title: str = Field(min_length=1, max_length=500)
+    body: str = ""
+    labels: list[str] = Field(default_factory=list)
+    is_indexed: bool = False
+    tree_paths: list[str] = Field(default_factory=list)
+    top_k: int = Field(default=8, ge=1, le=15)
+
+
+class AnalyzeIssueResponse(BaseModel):
+    difficulty: Literal["beginner", "intermediate", "advanced"]
+    difficultyReason: str
+    problemSummary: str
+    likelyArea: str
+    whatToInvestigate: list[str]
+    implementationPlan: list[str]
+    validationSteps: list[str]
+    citations: list[CitationPayload]
+    model: str
+
+
 def verify_internal_secret(
     x_ai_service_secret: str | None = Header(default=None),
     settings: Settings = Depends(get_settings),
@@ -237,4 +262,68 @@ def ask_codebase(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Codebase Q&A failed: {exc}",
+        ) from exc
+
+
+@app.post("/api/v1/issues/analyze", response_model=AnalyzeIssueResponse)
+def analyze_issue(
+    payload: AnalyzeIssueRequest,
+    _: None = Depends(verify_internal_secret),
+    settings: Settings = Depends(get_settings),
+    store: VectorStore = Depends(get_store),
+    gemini: GeminiRagClient = Depends(get_gemini_client),
+) -> AnalyzeIssueResponse:
+    try:
+        chunks = []
+        if payload.is_indexed:
+            query_text = f"{payload.title}\n{payload.body[:1200]}".strip()
+            query_vectors = gemini.embed_texts([query_text], task_type="RETRIEVAL_QUERY")
+            chunks = store.search_similar_chunks(
+                repository_id=payload.repository_id,
+                query_embedding=query_vectors[0],
+                question_text=query_text,
+                limit=payload.top_k,
+            )
+
+        breakdown = gemini.analyze_issue(
+            repo_full_name=payload.repo_full_name,
+            branch=payload.branch,
+            issue_number=payload.issue_number,
+            title=payload.title,
+            body=payload.body,
+            labels=payload.labels,
+            chunks=chunks,
+            tree_paths=payload.tree_paths,
+        )
+
+        citations = [
+            CitationPayload(
+                filePath=chunk.file_path,
+                startLine=chunk.start_line,
+                endLine=chunk.end_line,
+                language=chunk.language,
+                symbolName=chunk.symbol_name,
+                snippet=chunk.content[:320],
+                score=chunk.score,
+            )
+            for chunk in chunks
+        ]
+
+        return AnalyzeIssueResponse(
+            difficulty=breakdown.difficulty,
+            difficultyReason=breakdown.difficulty_reason,
+            problemSummary=breakdown.problem_summary,
+            likelyArea=breakdown.likely_area,
+            whatToInvestigate=breakdown.what_to_investigate,
+            implementationPlan=breakdown.implementation_plan,
+            validationSteps=breakdown.validation_steps,
+            citations=citations,
+            model=settings.gemini_chat_model,
+        )
+    except GeminiConfigurationError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Issue analysis failed: {exc}",
         ) from exc

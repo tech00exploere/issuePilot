@@ -116,4 +116,74 @@ void main() {
     expect(res.assistantMessage.citations.first.startLine, 30);
     expect(res.assistantMessage.citations.first.endLine, 45);
   });
+
+  test('listRepositoryIssues and analyzeRepositoryIssue parse Phase 3 responses', () async {
+    final client = MockClient((req) async {
+      if (req.url.path.endsWith('/issues')) {
+        return http.Response(
+          jsonEncode({
+            'issues': [
+              {
+                'number': 12,
+                'title': 'Fix IPv6 host split',
+                'body': 'IPv6 targets with brackets fail.',
+                'state': 'open',
+                'htmlUrl': 'https://github.com/TwiN/gatus/issues/12',
+                'authorLogin': 'dev',
+                'authorAvatarUrl': null,
+                'labels': [
+                  {'name': 'good first issue', 'color': '7057ff', 'description': null}
+                ],
+                'commentsCount': 1,
+                'assigneeCount': 0,
+                'isAssigned': false,
+                'difficultyHint': 'beginner',
+                'beginnerScore': 88,
+                'hasAiAnalysis': false,
+                'createdAt': '2026-12-01T10:00:00Z',
+                'updatedAt': '2026-12-02T10:00:00Z',
+              }
+            ],
+          }),
+          200,
+        );
+      }
+
+      return http.Response(
+        jsonEncode({
+          'analysis': {
+            'id': 'a1',
+            'repositoryId': 'r1',
+            'issueNumber': 12,
+            'difficulty': 'beginner',
+            'difficultyReason': 'Isolated parsing bug.',
+            'problemSummary': 'IPv6 bracket parsing fails on port split.',
+            'likelyArea': 'SSH target parser',
+            'whatToInvestigate': ['Inspect target parser logic'],
+            'implementationPlan': ['Reproduce bug', 'Add regression test'],
+            'validationSteps': ['Run go test ./...'],
+            'citations': [],
+            'model': 'gemini-2.5-flash',
+            'updatedAt': '2026-12-03T10:00:00Z',
+          },
+        }),
+        200,
+      );
+    });
+
+    final api = IssuePilotApiClient(
+      baseUrl: 'http://localhost:4000/api',
+      httpClient: client,
+      authToken: 'jwt_abc_123',
+    );
+
+    final issues = await api.listRepositoryIssues('r1', filter: 'beginner');
+    expect(issues, hasLength(1));
+    expect(issues.first.difficultyHint, 'beginner');
+    expect(issues.first.beginnerScore, 88);
+
+    final breakdown = await api.analyzeRepositoryIssue('r1', 12);
+    expect(breakdown.difficulty, 'beginner');
+    expect(breakdown.implementationPlan, hasLength(2));
+  });
 }

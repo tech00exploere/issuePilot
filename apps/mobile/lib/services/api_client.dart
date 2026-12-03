@@ -298,4 +298,52 @@ class IssuePilotApiClient {
   Future<void> clearQaMessages(String repositoryId) async {
     await _requestJson('DELETE', '/repositories/$repositoryId/qa');
   }
+
+  Future<List<GitHubIssueItem>> listRepositoryIssues(
+    String repositoryId, {
+    String filter = 'all',
+    String sort = 'recommended',
+    String search = '',
+  }) async {
+    final query = <String, String>{
+      'filter': filter,
+      'sort': sort,
+    };
+    if (search.trim().isNotEmpty) {
+      query['search'] = search.trim();
+    }
+
+    final json = await _requestJson(
+      'GET',
+      '/repositories/$repositoryId/issues',
+      queryParameters: query,
+    );
+    return (json['issues'] as List<dynamic>? ?? const [])
+        .map((e) => GitHubIssueItem.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<IssueDetailResponse> getRepositoryIssueDetail(
+    String repositoryId,
+    int issueNumber,
+  ) async {
+    final json = await _requestJson(
+      'GET',
+      '/repositories/$repositoryId/issues/$issueNumber',
+    );
+    return IssueDetailResponse.fromJson(json);
+  }
+
+  Future<IssueBreakdown> analyzeRepositoryIssue(
+    String repositoryId,
+    int issueNumber, {
+    bool refresh = false,
+  }) async {
+    final json = await _requestJson(
+      'POST',
+      '/repositories/$repositoryId/issues/$issueNumber/analyze',
+      queryParameters: refresh ? {'refresh': 'true'} : null,
+    );
+    return IssueBreakdown.fromJson(json['analysis'] as Map<String, dynamic>);
+  }
 }

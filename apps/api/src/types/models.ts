@@ -170,3 +170,61 @@ export interface QaMessage {
   model: string | null;
   createdAt: string;
 }
+
+export type IssueDifficulty = 'beginner' | 'intermediate' | 'advanced';
+
+export interface GitHubIssueLabel {
+  name: string;
+  color: string;
+  description: string | null;
+}
+
+export interface GitHubIssueItem {
+  number: number;
+  title: string;
+  body: string | null;
+  state: 'open' | 'closed';
+  htmlUrl: string;
+  authorLogin: string;
+  authorAvatarUrl: string | null;
+  labels: GitHubIssueLabel[];
+  commentsCount: number;
+  assigneeCount: number;
+  isAssigned: boolean;
+  difficultyHint: IssueDifficulty;
+  beginnerScore: number;
+  hasAiAnalysis: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GitHubIssueComment {
+  id: number;
+  authorLogin: string;
+  authorAvatarUrl: string | null;
+  body: string;
+  htmlUrl: string;
+  createdAt: string;
+}
+
+export interface IssueBreakdown {
+  id: string;
+  repositoryId: string;
+  issueNumber: number;
+  difficulty: IssueDifficulty;
+  difficultyReason: string;
+  problemSummary: string;
+  likelyArea: string;
+  whatToInvestigate: string[];
+  implementationPlan: string[];
+  validationSteps: string[];
+  citations: CodeCitation[];
+  model: string | null;
+  updatedAt: string;
+}
+
+export interface IssueDetailResponse {
+  issue: GitHubIssueItem;
+  comments: GitHubIssueComment[];
+  analysis: IssueBreakdown | null;
+}

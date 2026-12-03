@@ -1,8 +1,8 @@
 import { Queue, Worker } from 'bullmq';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import Redis from 'ioredis';
+import { callAiService } from '../common/ai-client';
 import {
-  BadGatewayError,
   BadRequestError,
   ServiceUnavailableError,
 } from '../common/errors';
@@ -269,7 +269,7 @@ export class RagService {
       content: row.content,
     }));
 
-    const aiPayload = await this.callAiService<AiAskResponsePayload>('/api/v1/ask', {
+    const aiPayload = await callAiService<AiAskResponsePayload>('/api/v1/ask', {
       repository_id: repoRow.id,
       repo_full_name: repoRow.fullName,
       branch: repoRow.indexedBranch || repoRow.defaultBranch,
@@ -316,7 +316,7 @@ export class RagService {
   private async processIndexingJob(payload: IndexingJobPayload): Promise<void> {
     try {
       const githubToken = await authService.getDecryptedTokenForUser(payload.userId);
-      await this.callAiService(
+      await callAiService(
         '/api/v1/index',
         {
           job_id: payload.jobId,
@@ -351,48 +351,6 @@ export class RagService {
         setTimeout(() => reject(new Error('Redis connection timed out.')), 2500);
       }),
     ]);
-  }
-
-  private async callAiService<T>(
-    endpointPath: string,
-    body: unknown,
-    timeoutMs = 45_000,
-  ): Promise<T> {
-    const env = getEnv();
-    let response: Response;
-    try {
-      response = await fetch(`${env.AI_SERVICE_URL.replace(/\/+$/, '')}${endpointPath}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-AI-Service-Secret': env.AI_SERVICE_SECRET,
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch {
-      throw new ServiceUnavailableError(
-        'IssuePilot AI service is unreachable. Start it with `docker compose up -d ai` or run uvicorn on port 8000.',
-      );
-    }
-
-    if (!response.ok) {
-      let detail = `AI service returned ${response.status}`;
-      try {
-        const errJson = (await response.json()) as { detail?: string };
-        if (errJson.detail) {
-          detail = errJson.detail;
-        }
-      } catch {
-        // Ignore parse failure.
-      }
-      if (response.status === 503) {
-        throw new ServiceUnavailableError(detail);
-      }
-      throw new BadGatewayError(detail);
-    }
-
-    return (await response.json()) as T;
   }
 
   private async markJobFailedInDb(

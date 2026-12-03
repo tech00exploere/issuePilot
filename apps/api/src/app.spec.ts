@@ -5,6 +5,16 @@ import { createApp } from './app';
 describe('Express API routes', () => {
   const app = createApp();
 
+  it('returns service metadata on root path', async () => {
+    const res = await request(app).get('/');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      service: 'issuepilot-express-api',
+      status: 'running',
+      health: '/api/health',
+    });
+  });
+
   it('returns auth config with mobile redirect scheme', async () => {
     const res = await request(app).get('/api/auth/config');
     expect(res.status).toBe(200);

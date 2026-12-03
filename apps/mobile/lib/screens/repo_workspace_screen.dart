@@ -6,6 +6,7 @@ import '../services/api_client.dart';
 import '../theme/app_theme.dart';
 import '../widgets/codebase_qa_tab.dart';
 import '../widgets/file_explorer_tab.dart';
+import '../widgets/issues_tab.dart';
 import '../widgets/language_bar.dart';
 
 class RepoWorkspaceScreen extends StatefulWidget {
@@ -46,7 +47,7 @@ class _RepoWorkspaceScreenState extends State<RepoWorkspaceScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _activeBranch = widget.initialRepository.defaultBranch;
     _loadWorkspace();
   }
@@ -237,11 +238,13 @@ class _RepoWorkspaceScreenState extends State<RepoWorkspaceScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
           indicatorColor: AppColors.indigo,
           tabs: const [
             Tab(icon: Icon(Icons.info_outline, size: 18), text: 'Overview'),
             Tab(icon: Icon(Icons.account_tree_outlined, size: 18), text: 'Explorer'),
             Tab(icon: Icon(Icons.auto_awesome_outlined, size: 18), text: 'AI Q&A'),
+            Tab(icon: Icon(Icons.bug_report_outlined, size: 18), text: 'Issues'),
           ],
         ),
       ),
@@ -287,6 +290,12 @@ class _RepoWorkspaceScreenState extends State<RepoWorkspaceScreen>
                       apiClient: widget.apiClient,
                       initialStatus: _indexStatus,
                       onStatusChange: (next) => setState(() => _indexStatus = next),
+                      onOpenCitation: _handleOpenCitation,
+                    ),
+                    IssuesTab(
+                      repositoryId: widget.repositoryId,
+                      repoFullName: repo.fullName,
+                      apiClient: widget.apiClient,
                       onOpenCitation: _handleOpenCitation,
                     ),
                   ],
@@ -475,7 +484,6 @@ class _RepoWorkspaceScreenState extends State<RepoWorkspaceScreen>
                 ),
                 SizedBox(height: 8),
                 Text(
-                  '• Phase 3: AI Issue Assistant (beginner-friendly discovery & implementation plans)\n'
                   '• Phase 4: Contribution & Pull Request tracking dashboard',
                   style: TextStyle(
                     fontSize: 12,

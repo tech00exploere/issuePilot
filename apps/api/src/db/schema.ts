@@ -15,6 +15,7 @@ import type {
   AuthMethod,
   CodeCitation,
   IndexingJobStatus,
+  IssueDifficulty,
   RepoTreeEntry,
   RepositoryIndexStatus,
 } from '../types/models';
@@ -161,6 +162,32 @@ export const qaMessages = pgTable(
   ],
 );
 
+export const issueAnalyses = pgTable(
+  'issue_analyses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    repositoryId: uuid('repository_id')
+      .notNull()
+      .references(() => connectedRepositories.id, { onDelete: 'cascade' }),
+    issueNumber: integer('issue_number').notNull(),
+    issueTitle: text('issue_title').notNull(),
+    difficulty: text('difficulty').$type<IssueDifficulty>().notNull(),
+    difficultyReason: text('difficulty_reason').notNull(),
+    problemSummary: text('problem_summary').notNull(),
+    likelyArea: text('likely_area').notNull(),
+    whatToInvestigate: jsonb('what_to_investigate').$type<string[]>().notNull().default([]),
+    implementationPlan: jsonb('implementation_plan').$type<string[]>().notNull().default([]),
+    validationSteps: jsonb('validation_steps').$type<string[]>().notNull().default([]),
+    citations: jsonb('citations').$type<CodeCitation[]>().notNull().default([]),
+    model: text('model'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('issue_analyses_repo_issue_idx').on(table.repositoryId, table.issueNumber),
+  ],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type NewUserRow = typeof users.$inferInsert;
 export type ConnectedRepositoryRow = typeof connectedRepositories.$inferSelect;
@@ -168,3 +195,4 @@ export type RepositoryTreeRow = typeof repositoryTrees.$inferSelect;
 export type CodeChunkRow = typeof codeChunks.$inferSelect;
 export type IndexingJobRow = typeof indexingJobs.$inferSelect;
 export type QaMessageRow = typeof qaMessages.$inferSelect;
+export type IssueAnalysisRow = typeof issueAnalyses.$inferSelect;

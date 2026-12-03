@@ -521,3 +521,192 @@ class QaMessage {
     );
   }
 }
+
+class GitHubIssueLabel {
+  const GitHubIssueLabel({
+    required this.name,
+    required this.color,
+    required this.description,
+  });
+
+  final String name;
+  final String color;
+  final String? description;
+
+  factory GitHubIssueLabel.fromJson(Map<String, dynamic> json) {
+    return GitHubIssueLabel(
+      name: json['name'] as String,
+      color: json['color'] as String? ?? '6366f1',
+      description: json['description'] as String?,
+    );
+  }
+}
+
+class GitHubIssueItem {
+  const GitHubIssueItem({
+    required this.number,
+    required this.title,
+    required this.body,
+    required this.state,
+    required this.htmlUrl,
+    required this.authorLogin,
+    required this.authorAvatarUrl,
+    required this.labels,
+    required this.commentsCount,
+    required this.assigneeCount,
+    required this.isAssigned,
+    required this.difficultyHint,
+    required this.beginnerScore,
+    required this.hasAiAnalysis,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final int number;
+  final String title;
+  final String? body;
+  final String state;
+  final String htmlUrl;
+  final String authorLogin;
+  final String? authorAvatarUrl;
+  final List<GitHubIssueLabel> labels;
+  final int commentsCount;
+  final int assigneeCount;
+  final bool isAssigned;
+  final String difficultyHint;
+  final int beginnerScore;
+  final bool hasAiAnalysis;
+  final String createdAt;
+  final String updatedAt;
+
+  factory GitHubIssueItem.fromJson(Map<String, dynamic> json) {
+    return GitHubIssueItem(
+      number: (json['number'] as num).toInt(),
+      title: json['title'] as String,
+      body: json['body'] as String?,
+      state: json['state'] as String? ?? 'open',
+      htmlUrl: json['htmlUrl'] as String,
+      authorLogin: json['authorLogin'] as String? ?? 'ghost',
+      authorAvatarUrl: json['authorAvatarUrl'] as String?,
+      labels: (json['labels'] as List<dynamic>? ?? const [])
+          .map((e) => GitHubIssueLabel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      commentsCount: (json['commentsCount'] as num?)?.toInt() ?? 0,
+      assigneeCount: (json['assigneeCount'] as num?)?.toInt() ?? 0,
+      isAssigned: json['isAssigned'] as bool? ?? false,
+      difficultyHint: json['difficultyHint'] as String? ?? 'intermediate',
+      beginnerScore: (json['beginnerScore'] as num?)?.toInt() ?? 50,
+      hasAiAnalysis: json['hasAiAnalysis'] as bool? ?? false,
+      createdAt: json['createdAt'] as String,
+      updatedAt: json['updatedAt'] as String,
+    );
+  }
+}
+
+class GitHubIssueComment {
+  const GitHubIssueComment({
+    required this.id,
+    required this.authorLogin,
+    required this.authorAvatarUrl,
+    required this.body,
+    required this.htmlUrl,
+    required this.createdAt,
+  });
+
+  final int id;
+  final String authorLogin;
+  final String? authorAvatarUrl;
+  final String body;
+  final String htmlUrl;
+  final String createdAt;
+
+  factory GitHubIssueComment.fromJson(Map<String, dynamic> json) {
+    return GitHubIssueComment(
+      id: (json['id'] as num).toInt(),
+      authorLogin: json['authorLogin'] as String? ?? 'ghost',
+      authorAvatarUrl: json['authorAvatarUrl'] as String?,
+      body: json['body'] as String? ?? '',
+      htmlUrl: json['htmlUrl'] as String,
+      createdAt: json['createdAt'] as String,
+    );
+  }
+}
+
+class IssueBreakdown {
+  const IssueBreakdown({
+    required this.id,
+    required this.repositoryId,
+    required this.issueNumber,
+    required this.difficulty,
+    required this.difficultyReason,
+    required this.problemSummary,
+    required this.likelyArea,
+    required this.whatToInvestigate,
+    required this.implementationPlan,
+    required this.validationSteps,
+    required this.citations,
+    required this.model,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String repositoryId;
+  final int issueNumber;
+  final String difficulty;
+  final String difficultyReason;
+  final String problemSummary;
+  final String likelyArea;
+  final List<String> whatToInvestigate;
+  final List<String> implementationPlan;
+  final List<String> validationSteps;
+  final List<CodeCitation> citations;
+  final String? model;
+  final String updatedAt;
+
+  factory IssueBreakdown.fromJson(Map<String, dynamic> json) {
+    return IssueBreakdown(
+      id: json['id'] as String,
+      repositoryId: json['repositoryId'] as String,
+      issueNumber: (json['issueNumber'] as num).toInt(),
+      difficulty: json['difficulty'] as String,
+      difficultyReason: json['difficultyReason'] as String,
+      problemSummary: json['problemSummary'] as String,
+      likelyArea: json['likelyArea'] as String,
+      whatToInvestigate:
+          (json['whatToInvestigate'] as List<dynamic>? ?? const []).cast<String>(),
+      implementationPlan:
+          (json['implementationPlan'] as List<dynamic>? ?? const []).cast<String>(),
+      validationSteps:
+          (json['validationSteps'] as List<dynamic>? ?? const []).cast<String>(),
+      citations: (json['citations'] as List<dynamic>? ?? const [])
+          .map((e) => CodeCitation.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      model: json['model'] as String?,
+      updatedAt: json['updatedAt'] as String,
+    );
+  }
+}
+
+class IssueDetailResponse {
+  const IssueDetailResponse({
+    required this.issue,
+    required this.comments,
+    required this.analysis,
+  });
+
+  final GitHubIssueItem issue;
+  final List<GitHubIssueComment> comments;
+  final IssueBreakdown? analysis;
+
+  factory IssueDetailResponse.fromJson(Map<String, dynamic> json) {
+    return IssueDetailResponse(
+      issue: GitHubIssueItem.fromJson(json['issue'] as Map<String, dynamic>),
+      comments: (json['comments'] as List<dynamic>? ?? const [])
+          .map((e) => GitHubIssueComment.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      analysis: json['analysis'] != null
+          ? IssueBreakdown.fromJson(json['analysis'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}

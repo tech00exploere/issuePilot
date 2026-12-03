@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass
+from typing import Literal
 
 from google import genai
 from google.genai import types
+from pydantic import BaseModel, Field
 
 from ..config import Settings
 
@@ -22,6 +25,16 @@ class RetrievedChunk:
     symbol_name: str | None
     content: str
     score: float
+
+
+class IssueBreakdownSchema(BaseModel):
+    difficulty: Literal["beginner", "intermediate", "advanced"]
+    difficulty_reason: str = Field(min_length=5, max_length=400)
+    problem_summary: str = Field(min_length=10, max_length=1200)
+    likely_area: str = Field(min_length=3, max_length=300)
+    what_to_investigate: list[str] = Field(min_length=1, max_length=8)
+    implementation_plan: list[str] = Field(min_length=1, max_length=8)
+    validation_steps: list[str] = Field(min_length=1, max_length=6)
 
 
 class GeminiRagClient:
@@ -131,6 +144,72 @@ Developer question:
         if not text:
             return "I could not generate an answer from the retrieved repository context."
         return text
+
+    def analyze_issue(
+        self,
+        *,
+        repo_full_name: str,
+        branch: str,
+        issue_number: int,
+        title: str,
+        body: str,
+        labels: list[str],
+        chunks: list[RetrievedChunk],
+        tree_paths: list[str],
+    ) -> IssueBreakdownSchema:
+        client = self._get_client()
+
+        context_blocks: list[str] = []
+        for idx, chunk in enumerate(chunks, start=1):
+            symbol_part = f" | symbol: {chunk.symbol_name}" if chunk.symbol_name else ""
+            lang_part = chunk.language or "text"
+            context_blocks.append(
+                f"[{idx}] File: {chunk.file_path} (lines {chunk.start_line}-{chunk.end_line}{symbol_part})\n"
+                f"```{lang_part}\n{chunk.content}\n```"
+            )
+
+        context_section = (
+            "\n\n".join(context_blocks)
+            if context_blocks
+            else "Repository vector index is not built yet. Use only the issue text and repository file paths below."
+        )
+        paths_preview = "\n".join(f"- {path}" for path in tree_paths[:80]) or "Unavailable"
+        labels_text = ", ".join(labels) if labels else "none"
+
+        prompt = f"""You are IssuePilot, helping an open-source contributor understand GitHub issue #{issue_number} in `{repo_full_name}` (branch `{branch}`).
+
+Issue title: {title}
+Labels: {labels_text}
+Issue description:
+{body[:4000] if body else "(No description provided)"}
+
+Sample repository file paths:
+{paths_preview}
+
+Retrieved code context from vector search:
+{context_section}
+
+Instructions:
+1. Classify `difficulty` honestly as `beginner`, `intermediate`, or `advanced` with a concise `difficulty_reason`.
+2. Write a clear `problem_summary` explaining what the issue is about in plain language.
+3. Identify `likely_area` (subsystem/module area).
+4. List concrete `what_to_investigate` targets. Cite exact file paths and line ranges from the retrieved context when present; NEVER fabricate file paths, symbols, or claim to know the exact bug fix before inspecting the code.
+5. Provide an actionable `implementation_plan` (step-by-step developer workflow: reproduce, inspect, implement, test) and `validation_steps` (how to test without breaking existing functionality).
+"""
+
+        response = self._with_retry(
+            lambda: client.models.generate_content(
+                model=self._settings.gemini_chat_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=IssueBreakdownSchema,
+                ),
+            )
+        )
+
+        raw = (response.text or "{}").strip()
+        return IssueBreakdownSchema.model_validate(json.loads(raw))
 
     def _with_retry(self, fn, max_attempts: int = 3):
         last_error: Exception | None = None

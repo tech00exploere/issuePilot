@@ -8,6 +8,7 @@ import {
 import { getEnv } from '../config/env';
 import type {
   GitHubAvailableRepo,
+  GitHubIssueComment,
   RepoBranch,
   RepoContributor,
   RepoFileContent,
@@ -18,6 +19,8 @@ import type {
   GitHubContentPayload,
   GitHubContributorPayload,
   GitHubEmailEntry,
+  GitHubIssueCommentPayload,
+  GitHubIssuePayload,
   GitHubRepoPayload,
   GitHubTreeResponsePayload,
   GitHubUserProfile,
@@ -439,6 +442,68 @@ export class GitHubClient {
       isTooLarge: false,
       htmlUrl,
     };
+  }
+
+  async listRepositoryIssues(
+    token: string,
+    owner: string,
+    repo: string,
+    options: { state?: 'open' | 'closed' | 'all'; page?: number; perPage?: number } = {},
+  ): Promise<GitHubIssuePayload[]> {
+    const state = options.state ?? 'open';
+    const page = options.page ?? 1;
+    const perPage = options.perPage ?? 40;
+
+    const { data } = await this.request<GitHubIssuePayload[]>(
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues?state=${encodeURIComponent(state)}&sort=updated&direction=desc&per_page=${perPage}&page=${page}`,
+      token,
+    );
+
+    // GitHub's /issues endpoint returns both issues and pull requests; filter out PRs.
+    return (data ?? []).filter((item) => !item.pull_request);
+  }
+
+  async getRepositoryIssue(
+    token: string,
+    owner: string,
+    repo: string,
+    issueNumber: number,
+  ): Promise<GitHubIssuePayload> {
+    const { data } = await this.request<GitHubIssuePayload>(
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${issueNumber}`,
+      token,
+    );
+
+    if (data.pull_request) {
+      throw new BadRequestError(`#${issueNumber} is a pull request, not a GitHub issue.`);
+    }
+
+    return data;
+  }
+
+  async listIssueComments(
+    token: string,
+    owner: string,
+    repo: string,
+    issueNumber: number,
+  ): Promise<GitHubIssueComment[]> {
+    try {
+      const { data } = await this.request<GitHubIssueCommentPayload[]>(
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${issueNumber}/comments?per_page=15`,
+        token,
+      );
+
+      return (data ?? []).map((comment) => ({
+        id: comment.id,
+        authorLogin: comment.user?.login ?? 'ghost',
+        authorAvatarUrl: comment.user?.avatar_url ?? null,
+        body: comment.body ?? '',
+        htmlUrl: comment.html_url,
+        createdAt: comment.created_at,
+      }));
+    } catch {
+      return [];
+    }
   }
 
   private mapAvailableRepo(repo: GitHubRepoPayload): GitHubAvailableRepo {

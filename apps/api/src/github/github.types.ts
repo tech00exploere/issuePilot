@@ -74,3 +74,38 @@ export interface GitHubContentPayload {
   encoding?: string;
   content?: string;
 }
+
+export interface GitHubIssueLabelPayload {
+  name: string;
+  color: string;
+  description?: string | null;
+}
+
+export interface GitHubIssuePayload {
+  number: number;
+  title: string;
+  body: string | null;
+  state: 'open' | 'closed';
+  html_url: string;
+  comments: number;
+  created_at: string;
+  updated_at: string;
+  pull_request?: unknown;
+  user: {
+    login: string;
+    avatar_url?: string;
+  } | null;
+  assignees?: Array<{ login: string }>;
+  labels: GitHubIssueLabelPayload[];
+}
+
+export interface GitHubIssueCommentPayload {
+  id: number;
+  body: string;
+  html_url: string;
+  created_at: string;
+  user: {
+    login: string;
+    avatar_url?: string;
+  } | null;
+}
