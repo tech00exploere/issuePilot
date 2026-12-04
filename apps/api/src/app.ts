@@ -15,6 +15,7 @@ import { repositoriesRouter } from './routes/repositories.routes';
 
 export function createApp(): Express {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(helmet());
   app.use(

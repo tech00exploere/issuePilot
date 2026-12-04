@@ -5,6 +5,47 @@ import { z } from 'zod';
 loadDotenv({ path: path.resolve(process.cwd(), '../../.env') });
 loadDotenv({ path: path.resolve(process.cwd(), '.env'), override: true });
 
+function normalizeUrlWithScheme(value: string, defaultScheme = 'http'): string {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return trimmed;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `${defaultScheme}://${trimmed}`;
+}
+
+export function resolveEnvInput(
+  rawEnv: Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  const apiUrlRaw =
+    rawEnv.API_URL?.trim() ||
+    rawEnv.RENDER_EXTERNAL_URL?.trim() ||
+    'http://localhost:4000';
+  const normalizedApiUrl = normalizeUrlWithScheme(apiUrlRaw, 'https').replace(
+    /\/+$/,
+    '',
+  );
+
+  const aiServiceRaw = rawEnv.AI_SERVICE_URL?.trim() || 'http://localhost:8000';
+  const normalizedAiUrl = normalizeUrlWithScheme(aiServiceRaw, 'http').replace(
+    /\/+$/,
+    '',
+  );
+
+  const callbackUrl =
+    rawEnv.GITHUB_CALLBACK_URL?.trim() ||
+    `${normalizedApiUrl}/api/auth/github/callback`;
+
+  return {
+    ...rawEnv,
+    API_URL: normalizedApiUrl,
+    AI_SERVICE_URL: normalizedAiUrl,
+    GITHUB_CALLBACK_URL: callbackUrl,
+  };
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -40,12 +81,8 @@ export type AppEnv = z.infer<typeof envSchema>;
 
 let cachedEnv: AppEnv | null = null;
 
-export function getEnv(): AppEnv {
-  if (cachedEnv) {
-    return cachedEnv;
-  }
-
-  const parsed = envSchema.parse(process.env);
+export function parseEnv(rawEnv: Record<string, string | undefined>): AppEnv {
+  const parsed = envSchema.parse(resolveEnvInput(rawEnv));
 
   if (parsed.NODE_ENV === 'production') {
     if (parsed.JWT_SECRET.startsWith('dev_')) {
@@ -62,7 +99,15 @@ export function getEnv(): AppEnv {
     }
   }
 
-  cachedEnv = parsed;
+  return parsed;
+}
+
+export function getEnv(): AppEnv {
+  if (cachedEnv) {
+    return cachedEnv;
+  }
+
+  cachedEnv = parseEnv(process.env);
   return cachedEnv;
 }
 

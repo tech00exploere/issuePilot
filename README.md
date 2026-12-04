@@ -59,3 +59,16 @@ flutter run
 - **Android Emulator**: connects automatically to `http://10.0.2.2:4000/api`
 - **iOS Simulator**: connects automatically to `http://localhost:4000/api`
 - **Physical Phone**: tap the **Server** badge on the login screen and enter `http://<YOUR-PC-LAN-IP>:4000/api`
+
+## Production Deployment (Render + Neon)
+
+1. Push to GitHub and create a **Render Blueprint** using [`render.yaml`](render.yaml) (provisions `issuepilot-redis`, `issuepilot-ai`, and `issuepilot-api`).
+2. Supply your prompted `DATABASE_URL` (Neon PostgreSQL with `vector` + `pgcrypto` enabled), `GEMINI_API_KEY`, and optionally `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
+3. Once `issuepilot-ai` finishes deploying, set `AI_SERVICE_URL` on `issuepilot-api` to `https://<your-issuepilot-ai>.onrender.com`.
+4. If enabling GitHub OAuth, register `https://<your-issuepilot-api>.onrender.com/api/auth/github/callback` in your GitHub OAuth App (`apps/api` automatically derives `API_URL` and `GITHUB_CALLBACK_URL` from Render's `RENDER_EXTERNAL_URL` when unset).
+5. Build release mobile apps against the deployed API:
+
+```powershell
+cd apps/mobile
+flutter build apk --release --dart-define=API_BASE_URL=https://<your-issuepilot-api>.onrender.com/api
+```
