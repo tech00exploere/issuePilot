@@ -57,7 +57,7 @@ services:
       - key: MOBILE_REDIRECT_SCHEME
         value: issuepilot
       - key: ALLOWED_OAUTH_REDIRECT_PREFIXES
-        value: issuepilot://,http://localhost:,http://127.0.0.1:
+         value: "issuepilot://,http://localhost:,http://127.0.0.1:"
       - key: GITHUB_CLIENT_ID
         sync: false
       - key: GITHUB_CLIENT_SECRET
