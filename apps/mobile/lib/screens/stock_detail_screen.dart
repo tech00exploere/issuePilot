@@ -14,7 +14,7 @@ class StockDetailScreen extends StatefulWidget {
   });
 
   final String symbol;
-  final StockPilotApiClient apiClient;
+  final BullBearApiClient apiClient;
 
   @override
   State<StockDetailScreen> createState() => _StockDetailScreenState();
@@ -241,7 +241,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: StockPilotColors.primary,
-            padding: const EdgeInsets.vertical(14),
+            padding: EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           onPressed: _openOrderTicket,

@@ -10,19 +10,19 @@ import 'services/auth_session_store.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ProviderScope(child: StockPilotApp()));
+  runApp(const ProviderScope(child: BullBearApp()));
 }
 
-class StockPilotApp extends StatefulWidget {
-  const StockPilotApp({super.key});
+class BullBearApp extends StatefulWidget {
+  const BullBearApp({super.key});
 
   @override
-  State<StockPilotApp> createState() => _StockPilotAppState();
+  State<BullBearApp> createState() => _BullBearAppState();
 }
 
-class _StockPilotAppState extends State<StockPilotApp> {
+class _BullBearAppState extends State<BullBearApp> {
   final _sessionStore = AuthSessionStore();
-  late final StockPilotApiClient _apiClient;
+  late final BullBearApiClient _apiClient;
 
   bool _initializing = true;
   AuthUser? _currentUser;
@@ -30,7 +30,7 @@ class _StockPilotAppState extends State<StockPilotApp> {
   @override
   void initState() {
     super.initState();
-    _apiClient = StockPilotApiClient(
+    _apiClient = BullBearApiClient(
       baseUrl: AuthSessionStore.defaultApiBaseUrl(),
     );
     _restoreSession();
@@ -69,7 +69,7 @@ class _StockPilotAppState extends State<StockPilotApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'StockPilot',
+      title: 'BullBear',
       debugShowCheckedModeBanner: false,
       theme: buildStockPilotDarkTheme(),
       home: _initializing

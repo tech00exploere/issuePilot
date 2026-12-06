@@ -12,8 +12,8 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-class StockPilotApiClient {
-  StockPilotApiClient({
+class BullBearApiClient {
+  BullBearApiClient({
     required String baseUrl,
     http.Client? httpClient,
     String? authToken,

@@ -12,7 +12,7 @@ class OrderTicketSheet extends StatefulWidget {
   });
 
   final StockSummary stock;
-  final StockPilotApiClient apiClient;
+  final BullBearApiClient apiClient;
   final VoidCallback onOrderExecuted;
 
   @override
@@ -219,7 +219,7 @@ class _OrderTicketSheetState extends State<OrderTicketSheet> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: isBuy ? StockPilotColors.positive : StockPilotColors.negative,
-              padding: const EdgeInsets.vertical(14),
+              padding: EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: _submitting ? null : _submitOrder,
@@ -230,7 +230,7 @@ class _OrderTicketSheetState extends State<OrderTicketSheet> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : Text(
-                    '${isBuy ? "PLACE BUY ORDER" : "PLACE SELL ORDER"}',
+                    isBuy ? "PLACE BUY ORDER" : "PLACE SELL ORDER",
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
                   ),
           ),

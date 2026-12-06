@@ -13,7 +13,7 @@ class AuthScreen extends StatefulWidget {
     required this.onAuthenticated,
   });
 
-  final StockPilotApiClient apiClient;
+  final BullBearApiClient apiClient;
   final AuthSessionStore sessionStore;
   final ValueChanged<AuthUser> onAuthenticated;
 
@@ -22,7 +22,7 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  final _emailController = TextEditingController(text: 'demo@stockpilot.com');
+  final _emailController = TextEditingController(text: 'demo@bullbear.com');
   final _passwordController = TextEditingController(text: 'demo123456');
   final _displayNameController = TextEditingController(text: 'Demo Trader');
 
@@ -90,7 +90,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'StockPilot',
+                'BullBear',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: StockPilotColors.textPrimary,
@@ -162,7 +162,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: StockPilotColors.primary,
-                          padding: const EdgeInsets.vertical(14),
+                          padding: EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         onPressed: _submitting ? null : _submitAuth,
@@ -181,7 +181,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       TextButton(
                         onPressed: () => setState(() => _isRegister = !_isRegister),
                         child: Text(
-                          _isRegister ? 'Already have an account? Sign In' : 'New to StockPilot? Create Account',
+                          _isRegister ? 'Already have an account? Sign In' : 'New to BullBear? Create Account',
                           style: const TextStyle(color: StockPilotColors.accent),
                         ),
                       ),

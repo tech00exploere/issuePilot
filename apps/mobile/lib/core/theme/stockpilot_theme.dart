@@ -45,7 +45,7 @@ ThemeData buildStockPilotDarkTheme() {
       ),
       iconTheme: IconThemeData(color: StockPilotColors.textPrimary),
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: StockPilotColors.surface,
       elevation: 0,
       margin: EdgeInsets.zero,

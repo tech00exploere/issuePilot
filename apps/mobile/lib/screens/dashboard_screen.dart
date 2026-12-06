@@ -14,7 +14,7 @@ class DashboardScreen extends StatefulWidget {
   });
 
   final AuthUser user;
-  final StockPilotApiClient apiClient;
+  final BullBearApiClient apiClient;
   final Future<void> Function() onSignOut;
 
   @override
@@ -131,7 +131,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: const [
             Icon(Icons.candlestick_chart, color: StockPilotColors.primary, size: 24),
             SizedBox(width: 8),
-            Text('StockPilot', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('BullBear', style: TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
         actions: [
