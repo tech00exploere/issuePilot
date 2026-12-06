@@ -229,3 +229,122 @@ export const trackedContributions = pgTable(
 );
 
 export type TrackedContributionRow = typeof trackedContributions.$inferSelect;
+
+// StockPilot Tables
+export const stocks = pgTable('stocks', {
+  symbol: text('symbol').primaryKey(),
+  companyName: text('company_name').notNull(),
+  exchange: text('exchange').notNull().default('NSE'),
+  sector: text('sector'),
+  currentPrice: text('current_price').notNull(),
+  changeAmount: text('change_amount').notNull().default('0.00'),
+  changePercent: text('change_percent').notNull().default('0.00'),
+  previousClose: text('previous_close'),
+  dayHigh: text('day_high'),
+  dayLow: text('day_low'),
+  yearHigh52w: text('year_high_52w'),
+  yearLow52w: text('year_low_52w'),
+  marketCap: text('market_cap'),
+  peRatio: text('pe_ratio'),
+  pbRatio: text('pb_ratio'),
+  roe: text('roe'),
+  eps: text('eps'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const portfolios = pgTable('portfolios', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  virtualBalance: text('virtual_balance').notNull().default('100000.00'),
+  totalInvested: text('total_invested').notNull().default('0.00'),
+  realizedPnl: text('realized_pnl').notNull().default('0.00'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const holdings = pgTable('holdings', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  portfolioId: uuid('portfolio_id')
+    .notNull()
+    .references(() => portfolios.id, { onDelete: 'cascade' }),
+  stockSymbol: text('stock_symbol').notNull(),
+  quantity: integer('quantity').notNull().default(0),
+  averageBuyPrice: text('average_buy_price').notNull().default('0.00'),
+  currentValue: text('current_value').notNull().default('0.00'),
+  unrealizedPnl: text('unrealized_pnl').notNull().default('0.00'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const paperOrders = pgTable('paper_orders', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  portfolioId: uuid('portfolio_id')
+    .notNull()
+    .references(() => portfolios.id, { onDelete: 'cascade' }),
+  stockSymbol: text('stock_symbol').notNull(),
+  orderType: text('order_type').$type<'BUY' | 'SELL'>().notNull(),
+  quantity: integer('quantity').notNull(),
+  executionPrice: text('execution_price').notNull(),
+  totalAmount: text('total_amount').notNull(),
+  status: text('status').$type<'EXECUTED' | 'CANCELLED'>().notNull().default('EXECUTED'),
+  executedAt: timestamp('executed_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const watchlists = pgTable('watchlists', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  position: integer('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const watchlistItems = pgTable('watchlist_items', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  watchlistId: uuid('watchlist_id')
+    .notNull()
+    .references(() => watchlists.id, { onDelete: 'cascade' }),
+  stockSymbol: text('stock_symbol').notNull(),
+  position: integer('position').notNull().default(0),
+  addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const priceAlerts = pgTable('price_alerts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  stockSymbol: text('stock_symbol').notNull(),
+  alertType: text('alert_type').$type<'ABOVE' | 'BELOW' | 'PERCENT_CHANGE'>().notNull(),
+  targetValue: text('target_value').notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  triggeredAt: timestamp('triggered_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const journalEntries = pgTable('journal_entries', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  stockSymbol: text('stock_symbol'),
+  title: text('title').notNull(),
+  content: text('content').notNull(),
+  tradeRationale: text('trade_rationale'),
+  priceTarget: text('price_target'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type StockRow = typeof stocks.$inferSelect;
+export type PortfolioRow = typeof portfolios.$inferSelect;
+export type HoldingRow = typeof holdings.$inferSelect;
+export type PaperOrderRow = typeof paperOrders.$inferSelect;
+export type WatchlistRow = typeof watchlists.$inferSelect;
+export type WatchlistItemRow = typeof watchlistItems.$inferSelect;
+export type PriceAlertRow = typeof priceAlerts.$inferSelect;
+export type JournalEntryRow = typeof journalEntries.$inferSelect;
+

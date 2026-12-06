@@ -1,7 +1,5 @@
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
-
 import '../models/models.dart';
 
 class ApiException implements Exception {
@@ -14,8 +12,8 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-class IssuePilotApiClient {
-  IssuePilotApiClient({
+class StockPilotApiClient {
+  StockPilotApiClient({
     required String baseUrl,
     http.Client? httpClient,
     String? authToken,
@@ -41,19 +39,6 @@ class IssuePilotApiClient {
 
   static String _normalizeBaseUrl(String url) {
     return url.trim().replaceAll(RegExp(r'/+$'), '');
-  }
-
-  String buildGitHubOAuthStartUrl({
-    required bool includePrivate,
-    required String redirectUri,
-  }) {
-    final uri = Uri.parse('$_baseUrl/auth/github').replace(
-      queryParameters: {
-        'private': includePrivate ? 'true' : 'false',
-        'redirect_uri': redirectUri,
-      },
-    );
-    return uri.toString();
   }
 
   Future<Map<String, dynamic>> _requestJson(
@@ -110,15 +95,7 @@ class IssuePilotApiClient {
     return decoded;
   }
 
-  Future<Map<String, dynamic>> checkHealth() {
-    return _requestJson('GET', '/health', requireAuth: false);
-  }
-
-  Future<AuthConfig> getAuthConfig() async {
-    final json = await _requestJson('GET', '/auth/config', requireAuth: false);
-    return AuthConfig.fromJson(json);
-  }
-
+  // Auth Methods
   Future<AuthUser?> getCurrentUser() async {
     if (_authToken == null || _authToken!.isEmpty) return null;
     try {
@@ -130,11 +107,11 @@ class IssuePilotApiClient {
     }
   }
 
-  Future<({AuthUser user, String token})> loginWithPat(String token) async {
+  Future<({AuthUser user, String token})> login(String email, String password) async {
     final json = await _requestJson(
       'POST',
-      '/auth/pat',
-      body: {'token': token},
+      '/auth/login',
+      body: {'email': email, 'password': password},
       requireAuth: false,
     );
     final jwt = json['token'] as String;
@@ -145,277 +122,167 @@ class IssuePilotApiClient {
     );
   }
 
-  Future<void> logout() async {
-    try {
-      await _requestJson('POST', '/auth/logout');
-    } finally {
-      _authToken = null;
-    }
+  Future<({AuthUser user, String token})> register(String email, String password, String displayName) async {
+    final json = await _requestJson(
+      'POST',
+      '/auth/register',
+      body: {'email': email, 'password': password, 'displayName': displayName},
+      requireAuth: false,
+    );
+    final jwt = json['token'] as String;
+    _authToken = jwt;
+    return (
+      user: AuthUser.fromJson(json['user'] as Map<String, dynamic>),
+      token: jwt,
+    );
   }
 
-  Future<List<GitHubAvailableRepo>> listAvailableGitHubRepos({
-    String search = '',
-    int page = 1,
-  }) async {
-    final query = <String, String>{
-      'page': '$page',
-      'perPage': '30',
-    };
-    if (search.trim().isNotEmpty) {
-      query['search'] = search.trim();
-    }
-    final json = await _requestJson(
-      'GET',
-      '/repositories/github/available',
-      queryParameters: query,
-    );
-    return (json['repositories'] as List<dynamic>? ?? const [])
-        .map((e) => GitHubAvailableRepo.fromJson(e as Map<String, dynamic>))
+  // Market & Stocks Methods
+  Future<MarketOverviewResponse> getMarketOverview() async {
+    final json = await _requestJson('GET', '/market/overview');
+    return MarketOverviewResponse.fromJson(json);
+  }
+
+  Future<List<StockSummary>> searchStocks(String query) async {
+    final json = await _requestJson('GET', '/stocks/search', queryParameters: {'q': query});
+    return (json['stocks'] as List<dynamic>? ?? const [])
+        .map((e) => StockSummary.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
-  Future<List<ConnectedRepository>> listConnectedRepositories() async {
-    final json = await _requestJson('GET', '/repositories');
-    return (json['repositories'] as List<dynamic>? ?? const [])
-        .map((e) => ConnectedRepository.fromJson(e as Map<String, dynamic>))
+  Future<StockSummary> getStockBySymbol(String symbol) async {
+    final json = await _requestJson('GET', '/stocks/$symbol');
+    return StockSummary.fromJson(json['stock'] as Map<String, dynamic>);
+  }
+
+  Future<List<CandleDataPoint>> getStockHistory(String symbol, {String period = '1M'}) async {
+    final json = await _requestJson('GET', '/stocks/$symbol/history', queryParameters: {'period': period});
+    return (json['history'] as List<dynamic>? ?? const [])
+        .map((e) => CandleDataPoint.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
-  Future<ConnectedRepository> connectRepository(String repository) async {
+  // Paper Trading Methods
+  Future<PortfolioSummary> getPortfolio() async {
+    final json = await _requestJson('GET', '/portfolio');
+    return PortfolioSummary.fromJson(json['portfolio'] as Map<String, dynamic>);
+  }
+
+  Future<List<HoldingSummary>> getHoldings() async {
+    final json = await _requestJson('GET', '/portfolio/holdings');
+    return (json['holdings'] as List<dynamic>? ?? const [])
+        .map((e) => HoldingSummary.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<({PaperOrder order, PortfolioSummary portfolio})> executeOrder(
+    String symbol,
+    String orderType,
+    int quantity,
+  ) async {
     final json = await _requestJson(
       'POST',
-      '/repositories/connect',
-      body: {'repository': repository},
-    );
-    return ConnectedRepository.fromJson(json['repository'] as Map<String, dynamic>);
-  }
-
-  Future<RepoDetailsResponse> getRepositoryDetails(String repositoryId) async {
-    final json = await _requestJson('GET', '/repositories/$repositoryId');
-    return RepoDetailsResponse.fromJson(json);
-  }
-
-  Future<RepoTreeResponse> getRepositoryTree(
-    String repositoryId, {
-    String? branch,
-    bool refresh = false,
-    String? path,
-  }) async {
-    final query = <String, String>{};
-    if (branch != null && branch.isNotEmpty) query['branch'] = branch;
-    if (refresh) query['refresh'] = 'true';
-    if (path != null) query['path'] = path;
-
-    final json = await _requestJson(
-      'GET',
-      '/repositories/$repositoryId/tree',
-      queryParameters: query,
-    );
-    return RepoTreeResponse.fromJson(json);
-  }
-
-  Future<RepoFileContent> getRepositoryFile(
-    String repositoryId,
-    String path, {
-    String? ref,
-  }) async {
-    final query = <String, String>{'path': path};
-    if (ref != null && ref.isNotEmpty) query['ref'] = ref;
-    final json = await _requestJson(
-      'GET',
-      '/repositories/$repositoryId/file',
-      queryParameters: query,
-    );
-    return RepoFileContent.fromJson(json['file'] as Map<String, dynamic>);
-  }
-
-  Future<({ConnectedRepository repository, RepoTreeResponse tree})> syncRepository(
-    String repositoryId, {
-    String? branch,
-  }) async {
-    final query = <String, String>{};
-    if (branch != null && branch.isNotEmpty) query['branch'] = branch;
-    final json = await _requestJson(
-      'POST',
-      '/repositories/$repositoryId/sync',
-      queryParameters: query,
+      '/paper-trading/orders',
+      body: {
+        'symbol': symbol,
+        'orderType': orderType,
+        'quantity': quantity,
+      },
     );
     return (
-      repository: ConnectedRepository.fromJson(
-        json['repository'] as Map<String, dynamic>,
-      ),
-      tree: RepoTreeResponse.fromJson(json['tree'] as Map<String, dynamic>),
+      order: PaperOrder.fromJson(json['order'] as Map<String, dynamic>),
+      portfolio: PortfolioSummary.fromJson(json['portfolio'] as Map<String, dynamic>),
     );
   }
 
-  Future<ContributionsDashboardResponse> getContributionsDashboard({
-    String? repoId,
-  }) async {
-    final query = <String, String>{};
-    if (repoId != null && repoId.isNotEmpty) {
-      query['repoId'] = repoId;
-    }
-    final json = await _requestJson(
-      'GET',
-      '/contributions',
-      queryParameters: query.isEmpty ? null : query,
-    );
-    return ContributionsDashboardResponse.fromJson(json);
-  }
-
-  Future<TrackedContribution> trackIssue({
-    String? repositoryId,
-    required String repoFullName,
-    required int issueNumber,
-    required String issueTitle,
-    required String issueUrl,
-    String status = 'working_on',
-    String? notes,
-    int? prNumber,
-    String? prUrl,
-  }) async {
-    final payload = <String, dynamic>{
-      'repoFullName': repoFullName,
-      'issueNumber': issueNumber,
-      'issueTitle': issueTitle,
-      'issueUrl': issueUrl,
-      'status': status,
-    };
-    if (repositoryId != null && repositoryId.isNotEmpty) {
-      payload['repositoryId'] = repositoryId;
-    }
-    if (notes != null && notes.trim().isNotEmpty) {
-      payload['notes'] = notes.trim();
-    }
-    if (prNumber != null && prNumber > 0) {
-      payload['prNumber'] = prNumber;
-    }
-    if (prUrl != null && prUrl.trim().isNotEmpty) {
-      payload['prUrl'] = prUrl.trim();
-    }
-
-    final json = await _requestJson(
-      'POST',
-      '/contributions/track',
-      body: payload,
-    );
-    return TrackedContribution.fromJson(
-      json['contribution'] as Map<String, dynamic>,
-    );
-  }
-
-  Future<void> removeTrackedContribution(String contributionId) async {
-    await _requestJson('DELETE', '/contributions/$contributionId');
-  }
-
-  Future<RepositoryPullRequestsResponse> listRepositoryPullRequests(
-    String repositoryId, {
-    String state = 'all',
-  }) async {
-    final json = await _requestJson(
-      'GET',
-      '/repositories/$repositoryId/pulls',
-      queryParameters: {'state': state},
-    );
-    return RepositoryPullRequestsResponse.fromJson(json);
-  }
-
-  Future<void> disconnectRepository(String repositoryId) async {
-    await _requestJson('DELETE', '/repositories/$repositoryId');
-  }
-
-  Future<RepositoryIndexStatusResponse> startRepositoryIndexing(
-    String repositoryId, {
-    String? branch,
-  }) async {
-    final json = await _requestJson(
-      'POST',
-      '/repositories/$repositoryId/index',
-      body: branch != null && branch.isNotEmpty ? {'branch': branch} : const {},
-    );
-    return RepositoryIndexStatusResponse.fromJson(json);
-  }
-
-  Future<RepositoryIndexStatusResponse> getRepositoryIndexStatus(
-    String repositoryId,
-  ) async {
-    final json = await _requestJson('GET', '/repositories/$repositoryId/index/status');
-    return RepositoryIndexStatusResponse.fromJson(json);
-  }
-
-  Future<List<QaMessage>> listQaMessages(String repositoryId) async {
-    final json = await _requestJson('GET', '/repositories/$repositoryId/qa');
-    return (json['messages'] as List<dynamic>? ?? const [])
-        .map((e) => QaMessage.fromJson(e as Map<String, dynamic>))
+  Future<List<PaperOrder>> getOrders() async {
+    final json = await _requestJson('GET', '/paper-trading/orders');
+    return (json['orders'] as List<dynamic>? ?? const [])
+        .map((e) => PaperOrder.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
-  Future<({QaMessage userMessage, QaMessage assistantMessage})> askCodebaseQuestion(
-    String repositoryId,
-    String question,
-  ) async {
-    final json = await _requestJson(
-      'POST',
-      '/repositories/$repositoryId/ask',
-      body: {'question': question},
-    );
-    return (
-      userMessage: QaMessage.fromJson(json['userMessage'] as Map<String, dynamic>),
-      assistantMessage: QaMessage.fromJson(
-        json['assistantMessage'] as Map<String, dynamic>,
-      ),
-    );
+  Future<PortfolioSummary> resetPortfolio() async {
+    final json = await _requestJson('POST', '/paper-trading/reset');
+    return PortfolioSummary.fromJson(json['portfolio'] as Map<String, dynamic>);
   }
 
-  Future<void> clearQaMessages(String repositoryId) async {
-    await _requestJson('DELETE', '/repositories/$repositoryId/qa');
-  }
-
-  Future<List<GitHubIssueItem>> listRepositoryIssues(
-    String repositoryId, {
-    String filter = 'all',
-    String sort = 'recommended',
-    String search = '',
-  }) async {
-    final query = <String, String>{
-      'filter': filter,
-      'sort': sort,
-    };
-    if (search.trim().isNotEmpty) {
-      query['search'] = search.trim();
-    }
-
-    final json = await _requestJson(
-      'GET',
-      '/repositories/$repositoryId/issues',
-      queryParameters: query,
-    );
-    return (json['issues'] as List<dynamic>? ?? const [])
-        .map((e) => GitHubIssueItem.fromJson(e as Map<String, dynamic>))
+  // Watchlist Methods
+  Future<List<WatchlistSummary>> getWatchlists() async {
+    final json = await _requestJson('GET', '/watchlists');
+    return (json['watchlists'] as List<dynamic>? ?? const [])
+        .map((e) => WatchlistSummary.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
-  Future<IssueDetailResponse> getRepositoryIssueDetail(
-    String repositoryId,
-    int issueNumber,
-  ) async {
-    final json = await _requestJson(
-      'GET',
-      '/repositories/$repositoryId/issues/$issueNumber',
-    );
-    return IssueDetailResponse.fromJson(json);
+  Future<WatchlistSummary> createWatchlist(String name) async {
+    final json = await _requestJson('POST', '/watchlists', body: {'name': name});
+    return WatchlistSummary.fromJson(json['watchlist'] as Map<String, dynamic>);
   }
 
-  Future<IssueBreakdown> analyzeRepositoryIssue(
-    String repositoryId,
-    int issueNumber, {
-    bool refresh = false,
-  }) async {
+  Future<WatchlistSummary> addStockToWatchlist(String watchlistId, String symbol) async {
+    final json = await _requestJson('POST', '/watchlists/$watchlistId/stocks', body: {'symbol': symbol});
+    return WatchlistSummary.fromJson(json['watchlist'] as Map<String, dynamic>);
+  }
+
+  Future<WatchlistSummary> removeStockFromWatchlist(String watchlistId, String symbol) async {
+    final json = await _requestJson('DELETE', '/watchlists/$watchlistId/stocks/$symbol');
+    return WatchlistSummary.fromJson(json['watchlist'] as Map<String, dynamic>);
+  }
+
+  // Price Alert Methods
+  Future<List<PriceAlert>> getAlerts() async {
+    final json = await _requestJson('GET', '/alerts');
+    return (json['alerts'] as List<dynamic>? ?? const [])
+        .map((e) => PriceAlert.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<PriceAlert> createAlert(String symbol, String alertType, double targetValue) async {
     final json = await _requestJson(
       'POST',
-      '/repositories/$repositoryId/issues/$issueNumber/analyze',
-      queryParameters: refresh ? {'refresh': 'true'} : null,
+      '/alerts',
+      body: {
+        'symbol': symbol,
+        'alertType': alertType,
+        'targetValue': targetValue,
+      },
     );
-    return IssueBreakdown.fromJson(json['analysis'] as Map<String, dynamic>);
+    return PriceAlert.fromJson(json['alert'] as Map<String, dynamic>);
+  }
+
+  Future<void> deleteAlert(String alertId) async {
+    await _requestJson('DELETE', '/alerts/$alertId');
+  }
+
+  // Journal Methods
+  Future<List<JournalEntry>> getJournalEntries() async {
+    final json = await _requestJson('GET', '/journal');
+    return (json['entries'] as List<dynamic>? ?? const [])
+        .map((e) => JournalEntry.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<JournalEntry> createJournalEntry({
+    String? stockSymbol,
+    required String title,
+    required String content,
+    String? tradeRationale,
+    double? priceTarget,
+  }) async {
+    final body = <String, dynamic>{
+      'title': title,
+      'content': content,
+    };
+    if (stockSymbol != null) body['stockSymbol'] = stockSymbol;
+    if (tradeRationale != null) body['tradeRationale'] = tradeRationale;
+    if (priceTarget != null) body['priceTarget'] = priceTarget;
+
+    final json = await _requestJson('POST', '/journal', body: body);
+    return JournalEntry.fromJson(json['entry'] as Map<String, dynamic>);
+  }
+
+  Future<void> deleteJournalEntry(String entryId) async {
+    await _requestJson('DELETE', '/journal/$entryId');
   }
 }

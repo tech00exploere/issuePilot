@@ -1,27 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/theme/stockpilot_theme.dart';
 import 'models/models.dart';
 import 'screens/auth_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'services/api_client.dart';
 import 'services/auth_session_store.dart';
-import 'theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const IssuePilotApp());
+  runApp(const ProviderScope(child: StockPilotApp()));
 }
 
-class IssuePilotApp extends StatefulWidget {
-  const IssuePilotApp({super.key});
+class StockPilotApp extends StatefulWidget {
+  const StockPilotApp({super.key});
 
   @override
-  State<IssuePilotApp> createState() => _IssuePilotAppState();
+  State<StockPilotApp> createState() => _StockPilotAppState();
 }
 
-class _IssuePilotAppState extends State<IssuePilotApp> {
+class _StockPilotAppState extends State<StockPilotApp> {
   final _sessionStore = AuthSessionStore();
-  late final IssuePilotApiClient _apiClient;
+  late final StockPilotApiClient _apiClient;
 
   bool _initializing = true;
   AuthUser? _currentUser;
@@ -29,7 +30,7 @@ class _IssuePilotAppState extends State<IssuePilotApp> {
   @override
   void initState() {
     super.initState();
-    _apiClient = IssuePilotApiClient(
+    _apiClient = StockPilotApiClient(
       baseUrl: AuthSessionStore.defaultApiBaseUrl(),
     );
     _restoreSession();
@@ -49,7 +50,7 @@ class _IssuePilotAppState extends State<IssuePilotApp> {
         }
       }
     } catch (_) {
-      // Fall back to login screen if saved session cannot be restored.
+      // Fall back to login screen if session cannot be restored
     } finally {
       if (mounted) {
         setState(() => _initializing = false);
@@ -58,8 +59,8 @@ class _IssuePilotAppState extends State<IssuePilotApp> {
   }
 
   Future<void> _handleSignOut() async {
-    await _apiClient.logout();
     await _sessionStore.clearToken();
+    _apiClient.setAuthToken(null);
     if (mounted) {
       setState(() => _currentUser = null);
     }
@@ -68,9 +69,9 @@ class _IssuePilotAppState extends State<IssuePilotApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'IssuePilot',
+      title: 'StockPilot',
       debugShowCheckedModeBanner: false,
-      theme: buildIssuePilotTheme(),
+      theme: buildStockPilotDarkTheme(),
       home: _initializing
           ? const Scaffold(
               body: Center(child: CircularProgressIndicator()),

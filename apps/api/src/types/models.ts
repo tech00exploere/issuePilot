@@ -354,3 +354,117 @@ export interface RepositoryPullRequestsResponse {
   pullRequests: ContributionPullRequest[];
   fetchedAt: string;
 }
+
+// StockPilot Models
+export interface StockSummary {
+  symbol: string;
+  companyName: string;
+  exchange: string;
+  sector: string | null;
+  currentPrice: number;
+  changeAmount: number;
+  changePercent: number;
+  previousClose: number | null;
+  dayHigh: number | null;
+  dayLow: number | null;
+  yearHigh52w: number | null;
+  yearLow52w: number | null;
+  marketCap: number | null;
+  peRatio: number | null;
+  pbRatio: number | null;
+  roe: number | null;
+  eps: number | null;
+  updatedAt: string;
+}
+
+export interface CandleDataPoint {
+  timestamp: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface MarketIndexInfo {
+  name: string;
+  value: number;
+  changeAmount: number;
+  changePercent: number;
+}
+
+export interface MarketOverviewResponse {
+  marketStatus: 'OPEN' | 'CLOSED' | 'PRE_OPEN';
+  nifty50: MarketIndexInfo;
+  sensex: MarketIndexInfo;
+  topGainers: StockSummary[];
+  topLosers: StockSummary[];
+  trendingStocks: StockSummary[];
+  fetchedAt: string;
+}
+
+export interface PortfolioSummary {
+  id: string;
+  userId: string;
+  virtualBalance: number;
+  totalInvested: number;
+  currentPortfolioValue: number;
+  totalPnl: number;
+  totalPnlPercent: number;
+  realizedPnl: number;
+  unrealizedPnl: number;
+  updatedAt: string;
+}
+
+export interface HoldingSummary {
+  id: string;
+  stockSymbol: string;
+  companyName: string;
+  quantity: number;
+  averageBuyPrice: number;
+  currentPrice: number;
+  investedAmount: number;
+  currentValue: number;
+  unrealizedPnl: number;
+  unrealizedPnlPercent: number;
+}
+
+export interface PaperOrderSummary {
+  id: string;
+  stockSymbol: string;
+  orderType: 'BUY' | 'SELL';
+  quantity: number;
+  executionPrice: number;
+  totalAmount: number;
+  status: 'EXECUTED' | 'CANCELLED';
+  executedAt: string;
+}
+
+export interface WatchlistSummary {
+  id: string;
+  name: string;
+  position: number;
+  items: StockSummary[];
+}
+
+export interface PriceAlertSummary {
+  id: string;
+  stockSymbol: string;
+  alertType: 'ABOVE' | 'BELOW' | 'PERCENT_CHANGE';
+  targetValue: number;
+  isActive: boolean;
+  triggeredAt: string | null;
+  createdAt: string;
+}
+
+export interface JournalEntrySummary {
+  id: string;
+  stockSymbol: string | null;
+  title: string;
+  content: string;
+  tradeRationale: string | null;
+  priceTarget: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
